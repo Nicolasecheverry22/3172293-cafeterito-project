@@ -52,9 +52,9 @@ export default function LoginForm({ onSubmit }) {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
       <Input
-        name="email" // 👈 Cambiado a email
-        type="email" // 👈 Tipo email para validación nativa
-        placeholder="Ingrese su correo electrónico" // 👈 Texto actualizado
+        name="email" 
+        type="email" 
+        placeholder="Ingrese su correo electrónico" 
         value={formData.email}
         onChange={handleChange}
         error={errors.email}

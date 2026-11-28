@@ -1,33 +1,30 @@
 import { useState } from "react";
-import { Input, 
-    Select, 
-    Checkbox, 
-    Button, 
-    FileInput, 
-    StatusSwitch 
+import {
+  Input,
+  Select,
+  Checkbox,
+  Button,
+  FileInput,
+  StatusSwitch,
 } from "@/shared";
-import { createUserSchema } from "../schemas/userSchema";
+import { createUserSchema, USER_ROLES } from "../schemas/userSchema";
 import { showCreateErrorAlert } from "@/shared/services/alertService";
 import usePermission from "@/shared/hooks/usePermission";
 import { IMAGE_ACCEPT, IMAGE_HINT, validateImageFile } from "@/shared/utils/image";
 import { isFormDirty } from "@/shared/services/confirmAction";
 import DataPolicyLink from "@/shared/components/DataPolicyLink";
 
-// Cada checkbox de "Tipo de Usuario" corresponde a un grupo de la BD (tabla groups).
-// `group` debe coincidir EXACTO con groups.group_name (ver migración 0028).
-const ROLE_CHECKBOXES = [
-  { name: "isSuperUser", label: "Administrador", group: "Administrador" },
-  { name: "isCook", label: "Cocinero", group: "Cocinero" },
-  { name: "isWaiter", label: "Mesero", group: "Mesero" },
-  { name: "isCashier", label: "Caja", group: "Caja" },
-  { name: "isGuest", label: "Invitado", group: "Invitado" },
-];
+const ROLE_OPTIONS = USER_ROLES.map((role) => ({ value: role, label: role }));
 
-// Grupos marcados en el formulario -> ["Mesero", "Caja", ...]
-const getSelectedGroups = (data) =>
-  ROLE_CHECKBOXES.filter(({ name }) => data[name]).map(({ group }) => group);
+const ROLE_TO_GROUP_NAME = {
+  Mesero: "Mesero",
+  Cocinero: "Cocinero",
+  Cajero: "Caja",
+  Invitado: "Invitado",
+};
 
-const DATA_CONSENT_ERROR = "Debes aceptar la política de tratamiento de datos para continuar";
+const DATA_CONSENT_ERROR =
+  "Debes aceptar la política de tratamiento de datos para continuar";
 
 const DEFAULT_FORM_DATA = {
   userName: "",
@@ -39,52 +36,72 @@ const DEFAULT_FORM_DATA = {
   userDocumentNumber: "",
   userPassword: "",
   userImage: [],
-  isActive: true, 
+  isActive: true,
+  isStaff: false,
   isSuperUser: false,
-  isCook: false,
-  isWaiter: false,
-  isCashier: false,
-  isGuest: false,
+  role: "",
   startDate: "",
   endDate: "",
   dataConsent: false,
 };
 
-const getSelectedRole = (data) => {
-  if (data.isSuperUser) return "Administrador";
-  if (data.isCook) return "Cocinero";
-  if (data.isWaiter) return "Mesero";
-  if (data.isCashier) return "Caja";
-  if (data.isGuest) return "Invitado";
-  return "";
-};
-
 export default function UserForm({
-  mode = "create", 
+  mode = "create",
   initialData = null,
   currentUserId = null,
   documentTypes = [],
   onSubmit,
   onCancel,
 }) {
-  // El rol Administrador (= superusuario) solo lo asigna otro superusuario (backend: 403)
-  const { isSuperuser } = usePermission();
+  const { isSuperuser, isStaff: callerIsStaff } = usePermission();
   const [formData, setFormData] = useState(initialData ?? DEFAULT_FORM_DATA);
   const [errors, setErrors] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const isAdmin = formData.isSuperUser;
+  const targetWasStaff = Boolean(initialData?.isStaff ?? initialData?.is_staff);
+  const targetWasSuperuser = Boolean(
+    initialData?.isSuperUser ?? initialData?.is_superuser
+  );
+
+  const canToggleSuperuser =
+    Boolean(isSuperuser) && !(mode === "edit" && targetWasSuperuser && !isSuperuser);
+
+  const canToggleStaff =
+    Boolean(isSuperuser) ||
+    (Boolean(callerIsStaff) &&
+      !(mode === "edit" && (targetWasStaff || targetWasSuperuser)));
+
+  const hasElevatedPrivileges = Boolean(formData.isStaff || formData.isSuperUser);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
+
+    setFormData((prev) => {
+      if (type === "checkbox") {
+        if (name === "isSuperUser" && !canToggleSuperuser) return prev;
+        if (name === "isStaff" && !canToggleStaff) return prev;
+
+        const next = { ...prev, [name]: checked };
+        if (name === "isSuperUser" && checked) {
+          next.isStaff = true;
+        }
+        return next;
+      }
+
+      return { ...prev, [name]: value };
+    });
+
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (formData.userEmail !== formData.confirmEmail) {
-      setErrors((prev) => ({ ...prev, confirmEmail: "Los correos electrónicos no coinciden" }));
+    if (formData.userEmail.trim() !== formData.confirmEmail.trim()) {
+      setErrors((prev) => ({
+        ...prev,
+        confirmEmail: "Los correos electrónicos no coinciden",
+      }));
       await showCreateErrorAlert({
         entity: "usuario",
         text: "Los correos electrónicos no coinciden.",
@@ -92,13 +109,19 @@ export default function UserForm({
       return;
     }
 
-    const schema = createUserSchema({ currentUserId });
+    const schema = createUserSchema({
+      currentUserId,
+      actorIsSuperuser: Boolean(isSuperuser),
+    });
     const result = schema.safeParse(formData);
 
     if (!result.success) {
       const fieldErrors = {};
       result.error.issues.forEach((issue) => {
-        fieldErrors[issue.path[0]] = issue.message;
+        const key = issue.path[0];
+        if (key && !fieldErrors[key]) {
+          fieldErrors[key] = issue.message;
+        }
       });
       setErrors(fieldErrors);
 
@@ -113,19 +136,30 @@ export default function UserForm({
     setIsSubmitting(true);
 
     try {
+      const valid = result.data;
+      const effectiveSuperuser =
+        Boolean(valid.isSuperUser) && Boolean(isSuperuser);
+      const effectiveStaff = effectiveSuperuser
+        ? true
+        : Boolean(valid.isStaff);
+      const resolvedGroupName =
+        ROLE_TO_GROUP_NAME[valid.role] ?? valid.role;
+
       const finalPayload = {
-        ...result.data,
-        ...formData,
-        userRole: getSelectedRole(formData),
-        groupNames: getSelectedGroups(formData),
-        userDocument: formData.userDocumentNumber,
-        is_active: formData.isActive,
-        address: formData.address,
-        userAddress: formData.address,
-        user_address: formData.address,
+        ...valid,
+        role: valid.role,
+        userRole: valid.role,
+        groupNames: [resolvedGroupName],
+        isStaff: effectiveStaff,
+        isSuperUser: effectiveSuperuser,
+        is_staff: effectiveStaff,
+        is_superuser: effectiveSuperuser,
+        userDocument: valid.userDocumentNumber,
+        is_active: Boolean(valid.isActive),
+        userAddress: valid.address ?? "",
+        user_address: valid.address ?? "",
       };
 
-      // Una sola llamada al submit
       await onSubmit(finalPayload);
     } finally {
       setIsSubmitting(false);
@@ -133,8 +167,11 @@ export default function UserForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 md:gap-8">
-      <div className="space-y-4">
+    <form
+      onSubmit={handleSubmit}
+      className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch"
+    >
+      <div className="space-y-2.5">
         <Select
           label="Tipo de documento"
           name="userDocumentTypes"
@@ -164,11 +201,13 @@ export default function UserForm({
           error={errors.userName}
         />
 
-        <div className="flex items-center gap-4 py-2">
+        <div className="flex items-center gap-3 py-0.5">
           <span className="font-label text-text-primary text-small">Estado</span>
           <StatusSwitch
-            checked={formData.isActive}
-            onChange={(checked) => setFormData((prev) => ({ ...prev, isActive: checked }))}
+            checked={Boolean(formData.isActive)}
+            onChange={(checked) =>
+              setFormData((prev) => ({ ...prev, isActive: checked }))
+            }
           />
         </div>
 
@@ -205,9 +244,9 @@ export default function UserForm({
         )}
       </div>
 
-      <div className="flex flex-col justify-between space-y-4">
+      <div className="flex flex-col justify-between gap-4">
         <div>
-          <span className="font-label text-text-primary text-small block mb-2 text-center">
+          <span className="font-label text-text-primary text-small block mb-1 text-center">
             Foto de perfil (opcional)
           </span>
           <FileInput
@@ -225,7 +264,7 @@ export default function UserForm({
           />
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-2.5">
           <Input
             label="Dirección"
             name="address"
@@ -248,27 +287,50 @@ export default function UserForm({
         </div>
       </div>
 
-      <div className="flex flex-col justify-between h-full md:col-span-2 lg:col-span-1">
-        <div className="bg-surface-inverse/70 p-4 sm:p-6 rounded-shape-lg text-text-inverse space-y-3 shadow-inner">
-          <h3 className="font-heading text-subtitle mb-2">Tipo de Usuario:</h3>
+      <div className="flex flex-col justify-between gap-3 md:col-span-2 lg:col-span-1">
+        <div className="bg-surface-muted border border-border-strong p-3.5 rounded-shape-lg text-text-primary space-y-2.5">
+          <h3 className="font-heading text-subtitle text-text-primary">
+            Rol y Privilegios
+          </h3>
 
-          {ROLE_CHECKBOXES.map(({ name, label }) => (
+          <Select
+            label="Rol del usuario"
+            name="role"
+            value={formData.role}
+            options={ROLE_OPTIONS}
+            placeholder="Seleccione un rol"
+            onChange={handleChange}
+            error={errors.role}
+            required
+          />
+
+          <div className="space-y-1.5 pt-2 border-t border-border-strong">
             <Checkbox
-              key={name}
-              name={name}
-              label={name === "isSuperUser" && !isSuperuser ? `${label} (solo un superusuario puede asignarlo)` : label}
-              checked={formData[name]}
+              id="form-isStaff"
+              name="isStaff"
+              label="Administrador"
+              checked={Boolean(formData.isStaff)}
               onChange={handleChange}
-              disabled={name === "isSuperUser" && !isSuperuser}
+              disabled={!canToggleStaff}
             />
-          ))}
 
-          {errors.isSuperUser && (
-            <span className="text-error text-small block">{errors.isSuperUser}</span>
-          )}
+            <Checkbox
+              id="form-isSuperUser"
+              name="isSuperUser"
+              label="Superusuario"
+              checked={Boolean(formData.isSuperUser) && canToggleSuperuser}
+              onChange={handleChange}
+              disabled={!canToggleSuperuser}
+            />
+            {errors.isSuperUser && (
+              <span className="text-error text-small block" role="alert">
+                {errors.isSuperUser}
+              </span>
+            )}
+          </div>
 
-          {!isAdmin && (
-            <div className="pt-3 space-y-3 border-t border-border-strong/40 mt-3">
+          {!hasElevatedPrivileges && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-border-strong">
               <Input
                 label="Fecha de inicio"
                 name="startDate"
@@ -289,19 +351,22 @@ export default function UserForm({
           )}
         </div>
 
-        {/* Autorización de tratamiento de datos (Ley 1581 de 2012). El enlace está dentro del
-            <label>, pero un <a href> es contenido interactivo: su clic no cambia el checkbox. */}
-        <div className={`data-consent mt-4 ${errors.dataConsent ? "data-consent--invalid" : ""}`}>
+        <div
+          className={`data-consent ${
+            errors.dataConsent ? "data-consent--invalid" : ""
+          }`}
+        >
           <Checkbox
             id="dataConsent"
             name="dataConsent"
-            checked={formData.dataConsent}
+            checked={Boolean(formData.dataConsent)}
             onChange={(e) => {
               handleChange(e);
-              // El botón Guardar se deshabilita sin la autorización; al desmarcarla se
-              // explica el motivo bajo el checkbox (mismo mensaje que el schema Zod).
               const { checked } = e.target;
-              setErrors((prev) => ({ ...prev, dataConsent: checked ? undefined : DATA_CONSENT_ERROR }));
+              setErrors((prev) => ({
+                ...prev,
+                dataConsent: checked ? undefined : DATA_CONSENT_ERROR,
+              }));
             }}
             required
             invalid={Boolean(errors.dataConsent)}
@@ -321,18 +386,33 @@ export default function UserForm({
           )}
         </div>
 
-        <div className="flex gap-4 items-center justify-end mt-4 max-sm:flex-col-reverse max-sm:items-stretch max-sm:*:w-full">
-          <Button variant="secondary" size="sm" type="button" onClick={() => onCancel?.(isFormDirty(formData, initialData ?? DEFAULT_FORM_DATA))}>
+        <div className="flex gap-3 items-center justify-end pt-1 max-sm:flex-col-reverse max-sm:items-stretch max-sm:*:w-full">
+          <Button
+            variant="secondary"
+            size="sm"
+            type="button"
+            onClick={() =>
+              onCancel?.(isFormDirty(formData, initialData ?? DEFAULT_FORM_DATA))
+            }
+          >
             Cancelar
           </Button>
-          <Button 
-            type="submit" 
+          <Button
+            type="submit"
             variant="primary"
             disabled={isSubmitting || !formData.dataConsent}
-            title={formData.dataConsent ? undefined : "Acepta la política de tratamiento de datos para continuar"}
-            className="w-full md:w-auto px-14 font-bold shadow-elevation-1"
+            title={
+              formData.dataConsent
+                ? undefined
+                : "Acepta la política de tratamiento de datos para continuar"
+            }
+            className="w-full md:w-auto px-10 font-bold shadow-elevation-1"
           >
-            {isSubmitting ? "Guardando..." : mode === "edit" ? "Guardar Cambios" : "Crear Usuario"}
+            {isSubmitting
+              ? "Guardando..."
+              : mode === "edit"
+              ? "Guardar Cambios"
+              : "Crear Usuario"}
           </Button>
         </div>
       </div>

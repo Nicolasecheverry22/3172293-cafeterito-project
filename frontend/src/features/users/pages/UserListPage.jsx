@@ -1,4 +1,3 @@
-// src/users/pages/UserListPage.js
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { DataTable, Button } from "@/shared";
 import usePermission from "@/shared/hooks/usePermission";
@@ -17,16 +16,25 @@ export default function UserListPage() {
   const [loadError, setLoadError] = useState(null);
 
   const loadUsers = useCallback(() => {
+    setLoadError(null);
     getUsers()
       .then((data) =>
         setUsers(
-          data.map((u) => ({
-            ...u,
-            userRole: u.groups?.length ? u.groups.join(", ") : "Sin rol",
-          }))
+          (Array.isArray(data) ? data : []).map((u) => {
+            const isStaff = Boolean(u.is_staff ?? u.isStaff);
+            const isSuperuser = Boolean(u.is_superuser ?? u.isSuperuser);
+            return {
+              ...u,
+              isStaff,
+              isSuperUser: isSuperuser,
+              is_staff: isStaff,
+              is_superuser: isSuperuser,
+              userRole: u.groups?.length ? u.groups.join(", ") : "Sin rol",
+            };
+          })
         )
       )
-      .catch((err) => setLoadError(err.message));
+      .catch((err) => setLoadError(err?.message || "Error al cargar usuarios"));
   }, []);
 
   useEffect(() => {
@@ -40,26 +48,28 @@ export default function UserListPage() {
     }));
   };
 
-  // 1. Reordena la lista de usuarios según el estado actual
   const sortedUsers = useMemo(() => {
     return [...users].sort((a, b) => {
       const { key, direction } = sortConfig;
 
       if (key === "id") {
-        return direction === "asc" ? a.id - b.id : b.id - a.id;
+        return direction === "asc"
+          ? Number(a.id) - Number(b.id)
+          : Number(b.id) - Number(a.id);
       }
 
       if (key === "userName") {
+        const nameA = String(a.userName ?? "");
+        const nameB = String(b.userName ?? "");
         return direction === "asc"
-          ? a.userName.localeCompare(b.userName, "es", { sensitivity: "base" })
-          : b.userName.localeCompare(a.userName, "es", { sensitivity: "base" });
+          ? nameA.localeCompare(nameB, "es", { sensitivity: "base" })
+          : nameB.localeCompare(nameA, "es", { sensitivity: "base" });
       }
 
       return 0;
     });
   }, [users, sortConfig]);
 
-  // 2. Genera las columnas pasando el estado y la función de click
   const columns = useMemo(
     () => getUserColumns(sortConfig, handleSort, loadUsers),
     [sortConfig, loadUsers]
@@ -67,15 +77,12 @@ export default function UserListPage() {
 
   return (
     <div className="w-full">
-      <div className="bg-surface/40 dark:bg-surface/80 backdrop-blur-md rounded-shape-xl p-4 sm:p-6 md:p-8 border border-border/40 shadow-elevation-3">
-        
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-          <h1 className="text-2xl font-bold font-heading text-text-primary">
+      <div className="bg-surface/80 dark:bg-surface/90 backdrop-blur-md rounded-shape-xl p-4 sm:p-5 border border-border-strong shadow-elevation-3">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-4">
+          <h1 className="text-main font-bold font-heading text-text-primary">
             Listado de Usuarios
           </h1>
 
-          {/* Móvil: botones apilados a ancho completo; desde sm, en fila */}
-          {/* Móvil: botones apilados a ancho completo; desde sm, centrados en fila */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto *:w-full sm:*:w-auto">
             <Button
               size="md"
@@ -99,7 +106,7 @@ export default function UserListPage() {
         </div>
 
         {loadError && (
-          <p className="text-error text-sm mb-4">
+          <p className="text-error text-small font-medium mb-4" role="alert">
             No se pudieron cargar los usuarios desde el servidor: {loadError}
           </p>
         )}
@@ -116,4 +123,3 @@ export default function UserListPage() {
     </div>
   );
 }
-

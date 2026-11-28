@@ -44,12 +44,13 @@ body {
 
 [data-theme="dark"] .swal2-popup .swal2-select {
   color-scheme: dark;
-  border: 1px solid var(--semantic-border);
+  border: 1px solid var(--semantic-border-strong);
 }
 
 #root {
   min-height: 100vh;
 }
+
 @theme {
     /* ============== BRAND ============== */
 
@@ -113,7 +114,7 @@ body {
     --text-main: var(--semantic-font-size-h1);
     --text-title: var(--semantic-font-size-h2);
     --text-subtitle: var(--semantic-font-size-h3);
-    --text-body: var(--semantic-font-size-body);    
+    --text-body: var(--semantic-font-size-body);
     --text-medium: var(--semantic-font-size-medium);
     --text-small: var(--semantic-font-size-small);
     --text-caption: var(--semantic-font-size-caption);
@@ -216,9 +217,10 @@ body {
     cursor: pointer;
     transition: background-color 150ms, color 150ms;
   }
+
   /* Acción sin permiso: visible pero deshabilitada (usePermission().guard) */
   .row-actions__btn:disabled {
-    opacity: var(--md-disabled-content);
+    color: var(--semantic-text-muted);
     /* !important: ganan a las utilidades cursor-pointer / hover:bg-* del botón */
     cursor: not-allowed !important;
     background-color: transparent !important;
@@ -232,7 +234,7 @@ body {
     padding: var(--md-space-4) var(--md-space-5);
     border-radius: var(--md-shape-xl);
     background: var(--semantic-background);
-    border: 1px solid var(--semantic-border);
+    border: 1px solid var(--semantic-border-strong);
     box-shadow: var(--md-elevation-1);
   }
   .profile__header-icon { width: 40px; height: 40px; flex-shrink: 0; color: var(--semantic-text-primary); }
@@ -246,7 +248,7 @@ body {
   .profile__card,
   .profile__section {
     background: var(--semantic-background);
-    border: 1px solid var(--semantic-border);
+    border: 1px solid var(--semantic-border-strong);
     border-radius: var(--md-shape-xl);
     box-shadow: var(--md-elevation-1);
     padding: var(--md-space-5);
@@ -327,7 +329,7 @@ body {
     flex-shrink: 0;
     overflow: hidden;
     border-radius: var(--md-shape-md);
-    border: 1px solid var(--semantic-border);
+    border: 1px solid var(--semantic-border-strong);
     background-color: var(--semantic-surface-muted);
   }
 
@@ -418,7 +420,7 @@ body {
   }
 
   .payment-modal__summary {
-    border: 1px solid var(--semantic-border);
+    border: 1px solid var(--semantic-border-strong);
     border-radius: var(--md-shape-md);
     background-color: var(--semantic-surface-muted);
     padding: var(--md-space-3);
@@ -436,7 +438,7 @@ body {
   .payment-modal__line--total {
     margin-top: var(--md-space-2);
     padding-top: var(--md-space-2);
-    border-top: 1px solid var(--semantic-border);
+    border-top: 1px solid var(--semantic-border-strong);
     font-size: var(--semantic-font-size-h3, 1.25rem);
     font-weight: 700;
   }
@@ -472,7 +474,7 @@ body {
   }
   .payment-modal__option:hover:not(:disabled) { background-color: var(--semantic-surface-muted); }
   .payment-modal__option:focus-visible { outline: 2px solid var(--semantic-focus-ring); outline-offset: 2px; }
-  .payment-modal__option:disabled { opacity: var(--md-disabled-content); cursor: not-allowed; }
+  .payment-modal__option:disabled { color: var(--semantic-text-muted); cursor: not-allowed; }
   .payment-modal__option--large { min-height: 4.5rem; }
   .payment-modal__option--active {
     background-color: var(--semantic-brand);
@@ -499,7 +501,7 @@ body {
   }
 
   .payment-modal__customer {
-    border: 1px solid var(--semantic-border);
+    border: 1px solid var(--semantic-border-strong);
     border-radius: var(--md-shape-md);
   }
   .payment-modal__customer-toggle {
@@ -530,16 +532,14 @@ body {
     padding: var(--md-space-4) 0;
   }
   .payment-modal__receipt-number { font-size: 1.5rem; font-weight: 700; }
-}
-/* ============== BEM: autorización de tratamiento de datos (Ley 1581) ============== */
-/* Solo tokens semánticos: claro y oscuro sin reglas extra. */
-@layer components {
+
+  /* ============== BEM: autorización de tratamiento de datos (Ley 1581) ============== */
   .data-consent {
     display: flex;
     flex-direction: column;
     gap: var(--md-space-2);
     padding: var(--md-space-3) var(--md-space-4);
-    border: 1px solid var(--semantic-border);
+    border: 1px solid var(--semantic-border-strong);
     border-radius: var(--md-shape-md);
     background: var(--semantic-surface-muted);
     color: var(--semantic-text-primary);
@@ -547,7 +547,10 @@ body {
     line-height: 1.5;
   }
   .data-consent--invalid { border-color: var(--semantic-error); }
-  .data-consent--readonly { background: transparent; }
+  .data-consent--readonly {
+    background: var(--semantic-surface-muted);
+    border-color: var(--semantic-border-strong);
+  }
 
   /* El checkbox alinea arriba: el texto ocupa varias líneas en 360 px */
   .data-consent__checkbox input { margin-top: 3px; flex-shrink: 0; }
@@ -577,6 +580,6 @@ body {
 
   .data-consent__label { font-weight: var(--semantic-font-weight-label); }
   .data-consent__value { color: var(--semantic-text-primary); }
-  .data-consent__value--empty { color: var(--semantic-text-secondary); font-style: italic; }
+  .data-consent__value--empty { color: var(--semantic-text-primary); font-style: italic; }
   .data-consent__error { color: var(--semantic-error); font-size: var(--semantic-font-size-small); }
 }

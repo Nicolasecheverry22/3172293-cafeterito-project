@@ -17,7 +17,6 @@ const VARIANTS = {
   danger:
     "bg-error text-on-error font-bold border-2 border-border-strong shadow-elevation-1 hover:opacity-90",
 
-  // Acciones por fila con contraste ≥ 3:1 según tema y fondo
   success:
     "bg-transparent text-success font-semibold border border-transparent hover:bg-success-container hover:text-on-success-container",
   info:
@@ -31,7 +30,7 @@ const VARIANTS = {
   disable:
     "bg-transparent text-error font-semibold border border-transparent hover:bg-error-container hover:text-on-error-container",
   warm:
-    "bg-brand-soft-two text-text-primary font-semibold border-2 border-border-strong shadow-elevation-1 hover:bg-brand-soft-two-hover",
+    "bg-brand-soft-two text-text-on-brand font-bold border-2 border-border-strong shadow-elevation-1 hover:bg-brand-soft-two-hover",
 }
 
 const ACTIVE_VARIANTS = {
@@ -61,6 +60,8 @@ const ACTIVE_VARIANTS = {
     "bg-success-container text-on-success-container font-bold border border-success",
   disable:
     "bg-error-container text-on-error-container font-bold border border-error",
+  warm:
+    "bg-brand-soft-two-hover text-text-on-brand font-bold border-2 border-border-strong shadow-elevation-2 ring-2 ring-focus-ring/40",
 }
 
 // Alto visible accesible; touch-target amplía el área clicable a 48px

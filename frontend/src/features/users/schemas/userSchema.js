@@ -2,10 +2,14 @@ import { z } from "zod";
 import { imageFilesField } from "@/shared/utils/image";
 import { users as existingUsers } from "../data/users";
 
-// Alineado con el backend (user.schema.js): letras (con tildes y ñ) y espacios
+export const USER_ROLES = ["Mesero", "Cocinero", "Cajero", "Invitado"];
+
 const NAME_REGEX = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ ]+$/;
 
-export function createUserSchema({ currentUserId = null } = {}) {
+export function createUserSchema({
+  currentUserId = null,
+  actorIsSuperuser = false,
+} = {}) {
   return z
     .object({
       userName: z
@@ -15,11 +19,19 @@ export function createUserSchema({ currentUserId = null } = {}) {
         .max(100, "El nombre es demasiado largo")
         .regex(NAME_REGEX, "El nombre solo puede contener letras y espacios"),
 
-      userEmail: z.string().min(1, "El correo es requerido").email("Debe ingresar un correo válido"),
+      userEmail: z
+        .string()
+        .trim()
+        .min(1, "El correo es requerido")
+        .email("Debe ingresar un correo válido"),
 
-      userPhone: z.string().regex(/^\d{7,15}$/, "El teléfono debe tener entre 7 y 15 dígitos"),
+      confirmEmail: z.string().trim().optional(),
 
-      // Opcional; si se ingresa: 10–100 caracteres (RFADMIN02)
+      userPhone: z
+        .string()
+        .trim()
+        .regex(/^\d{7,15}$/, "El teléfono debe tener entre 7 y 15 dígitos"),
+
       address: z
         .string()
         .trim()
@@ -28,16 +40,21 @@ export function createUserSchema({ currentUserId = null } = {}) {
         })
         .optional(),
 
-      // Foto de perfil opcional (RFADMIN02): PNG/JPG/WEBP, máx. 2 MB (igual que Joi)
       userImage: imageFilesField(),
 
-      userDocumentTypes: z.string().min(1, "Debe seleccionar un tipo de documento"),
+      userDocumentTypes: z
+        .string()
+        .trim()
+        .min(1, "Debe seleccionar un tipo de documento"),
 
       userDocumentNumber: z
         .string()
-        .regex(/^\d{1,15}$/, "El documento debe ser numérico y tener máximo 15 dígitos"),
+        .trim()
+        .regex(
+          /^\d{1,15}$/,
+          "El documento debe ser numérico y tener máximo 15 dígitos"
+        ),
 
-      // RNF10: 10–64 caracteres, mayúscula, minúscula, número y símbolo
       userPassword: z
         .string()
         .min(10, "La contraseña debe tener mínimo 10 caracteres")
@@ -48,22 +65,34 @@ export function createUserSchema({ currentUserId = null } = {}) {
         .regex(/[^A-Za-z0-9]/, "Debe contener al menos un carácter especial"),
 
       isActive: z.boolean(),
+      isStaff: z.boolean(),
       isSuperUser: z.boolean(),
-      isCook: z.boolean(),
-      isWaiter: z.boolean(),
-      isCashier: z.boolean(),
-      isGuest: z.boolean(),
+
+      role: z
+        .string()
+        .trim()
+        .min(1, "Debes seleccionar un rol obligatorio")
+        .refine((val) => USER_ROLES.includes(val), {
+          message:
+            "Selecciona un rol válido (Mesero, Cocinero, Cajero o Invitado)",
+        }),
 
       startDate: z.string().optional(),
       endDate: z.string().optional(),
 
-      // Autorización de tratamiento de datos (Ley 1581 de 2012): obligatoria
       dataConsent: z.literal(true, {
         message: "Debes aceptar la política de tratamiento de datos para continuar",
       }),
     })
-
-    // 1. Validar unificación de Correo (Existente)
+    .refine(
+      (data) =>
+        data.confirmEmail === undefined ||
+        data.userEmail.toLowerCase() === data.confirmEmail.toLowerCase(),
+      {
+        message: "Los correos electrónicos no coinciden",
+        path: ["confirmEmail"],
+      }
+    )
     .refine(
       (data) =>
         !existingUsers.some(
@@ -73,43 +102,50 @@ export function createUserSchema({ currentUserId = null } = {}) {
         ),
       { message: "Este correo ya está registrado", path: ["userEmail"] }
     )
-
-    // 2. Validar unificación de Número de Documento (NUEVO)
     .refine(
       (data) =>
         !existingUsers.some((user) => {
-          const docInUser = user.userDocumentNumber || user.userDocument || user.documentNumber;
+          const docInUser =
+            user.userDocumentNumber || user.userDocument || user.documentNumber;
           return (
-            docInUser?.toString().trim() === data.userDocumentNumber?.toString().trim() &&
+            docInUser?.toString().trim() ===
+              data.userDocumentNumber?.toString().trim() &&
             user.id !== currentUserId
           );
         }),
-      { message: "Este número de documento ya está registrado", path: ["userDocumentNumber"] }
+      {
+        message: "Este número de documento ya está registrado",
+        path: ["userDocumentNumber"],
+      }
     )
-
-    // 3. Validar unificación de Teléfono (NUEVO)
     .refine(
       (data) =>
         !existingUsers.some(
           (user) =>
-            user.userPhone?.toString().trim() === data.userPhone?.toString().trim() &&
-            user.id !== currentUserId
+            user.userPhone?.toString().trim() ===
+              data.userPhone?.toString().trim() && user.id !== currentUserId
         ),
       { message: "Este número de teléfono ya está registrado", path: ["userPhone"] }
     )
+    .superRefine((data, ctx) => {
+      if (data.isSuperUser && !actorIsSuperuser) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message:
+            "Solo un superusuario puede otorgar el privilegio de superusuario",
+          path: ["isSuperUser"],
+        });
+      }
 
-    // 4. Validar Selección de Roles
-    .refine(
-      (data) => data.isSuperUser || data.isCook || data.isWaiter || data.isCashier || data.isGuest,
-      { message: "Debe seleccionar al menos un rol", path: ["isSuperUser"] }
-    )
-
-    // 5. Fechas obligatorias para roles no administradores
-    .refine((data) => data.isSuperUser || Boolean(data.startDate), {
-      message: "Debe ingresar la fecha de inicio para roles distintos de administrador",
-      path: ["startDate"],
-    })
-    
+      const hasElevated = data.isSuperUser || data.isStaff;
+      if (!hasElevated && !data.startDate) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Debe ingresar la fecha de inicio",
+          path: ["startDate"],
+        });
+      }
+    });
 }
 
 export const userSchema = createUserSchema();

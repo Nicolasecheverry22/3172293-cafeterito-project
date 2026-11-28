@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect, useId } from "react"
-import { ChevronsUpDown, Check, AlertCircle } from "lucide-react"
+import { useState, useRef, useEffect, useId } from "react";
+import { ChevronsUpDown, Check, AlertCircle } from "lucide-react";
 
 export default function Select({
   label,
@@ -13,95 +13,95 @@ export default function Select({
   disabled = false,
   className = "",
 }) {
-  const generatedId = useId()
-  const fieldId = htmlFor || name || generatedId
-  const listboxId = `${fieldId}-listbox`
+  const generatedId = useId();
+  const fieldId = htmlFor || name || generatedId;
+  const listboxId = `${fieldId}-listbox`;
 
-  const containerRef = useRef(null)
-  const optionRefs = useRef([])
+  const containerRef = useRef(null);
+  const optionRefs = useRef([]);
 
-  const [isOpen, setIsOpen] = useState(false)
-  const [highlightedIndex, setHighlightedIndex] = useState(-1)
+  const [isOpen, setIsOpen] = useState(false);
+  const [highlightedIndex, setHighlightedIndex] = useState(-1);
 
   const selectedIndex = options.findIndex(
     (opt) => String(opt.value) === String(value)
-  )
-  const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null
+  );
+  const selectedOption = selectedIndex >= 0 ? options[selectedIndex] : null;
 
   useEffect(() => {
-    if (!isOpen) return
+    if (!isOpen) return;
 
     const handleOutsideClick = (event) => {
       if (containerRef.current && !containerRef.current.contains(event.target)) {
-        setIsOpen(false)
+        setIsOpen(false);
       }
-    }
+    };
 
-    document.addEventListener("mousedown", handleOutsideClick)
-    return () => document.removeEventListener("mousedown", handleOutsideClick)
-  }, [isOpen])
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || highlightedIndex < 0) return
+    if (!isOpen || highlightedIndex < 0) return;
     optionRefs.current[highlightedIndex]?.scrollIntoView({
       block: "nearest",
-    })
-  }, [isOpen, highlightedIndex])
+    });
+  }, [isOpen, highlightedIndex]);
 
   const emitChange = (nextValue) => {
-    if (!onChange) return
+    if (!onChange) return;
     onChange({
       target: {
         name: name ?? "",
         value: nextValue,
       },
-    })
-  }
+    });
+  };
 
   const openMenu = (startIndex = selectedIndex >= 0 ? selectedIndex : 0) => {
-    if (disabled || options.length === 0) return
-    setIsOpen(true)
-    setHighlightedIndex(startIndex)
-  }
+    if (disabled || options.length === 0) return;
+    setIsOpen(true);
+    setHighlightedIndex(startIndex);
+  };
 
   const handleSelectOption = (opt) => {
-    if (opt?.disabled) return
-    emitChange(opt.value)
-    setIsOpen(false)
-  }
+    if (opt?.disabled) return;
+    emitChange(opt.value);
+    setIsOpen(false);
+  };
 
   const handleTriggerKeyDown = (e) => {
-    if (disabled) return
+    if (disabled) return;
 
     if (e.key === "ArrowDown") {
-      e.preventDefault()
+      e.preventDefault();
       if (!isOpen) {
-        openMenu(selectedIndex >= 0 ? selectedIndex : 0)
+        openMenu(selectedIndex >= 0 ? selectedIndex : 0);
       } else {
         setHighlightedIndex((prev) =>
           prev < options.length - 1 ? prev + 1 : 0
-        )
+        );
       }
     } else if (e.key === "ArrowUp") {
-      e.preventDefault()
+      e.preventDefault();
       if (!isOpen) {
-        openMenu(selectedIndex >= 0 ? selectedIndex : options.length - 1)
+        openMenu(selectedIndex >= 0 ? selectedIndex : options.length - 1);
       } else {
         setHighlightedIndex((prev) =>
           prev > 0 ? prev - 1 : options.length - 1
-        )
+        );
       }
     } else if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault()
+      e.preventDefault();
       if (!isOpen) {
-        openMenu(selectedIndex >= 0 ? selectedIndex : 0)
+        openMenu(selectedIndex >= 0 ? selectedIndex : 0);
       } else if (highlightedIndex >= 0 && options[highlightedIndex]) {
-        handleSelectOption(options[highlightedIndex])
+        handleSelectOption(options[highlightedIndex]);
       }
     } else if (e.key === "Escape") {
-      setIsOpen(false)
+      setIsOpen(false);
     }
-  }
+  };
 
   return (
     <div
@@ -134,9 +134,9 @@ export default function Select({
         disabled={disabled}
         onClick={() => (isOpen ? setIsOpen(false) : openMenu())}
         onKeyDown={handleTriggerKeyDown}
-        className={`group relative w-full h-12 px-4 rounded-shape-md border-2 text-left text-body font-body flex items-center justify-between gap-3 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+        className={`group relative w-full h-11 px-4 rounded-shape-md border-2 text-left text-body font-body flex items-center justify-between gap-3 transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
           disabled
-            ? "bg-surface-muted border-border text-text-secondary opacity-60 cursor-not-allowed"
+            ? "bg-surface-muted border-border-strong text-text-primary cursor-not-allowed"
             : error
             ? "bg-surface border-error text-text-primary shadow-elevation-1"
             : isOpen
@@ -155,7 +155,7 @@ export default function Select({
             className={`truncate ${
               selectedOption
                 ? "text-text-primary font-semibold"
-                : "text-text-primary/85 font-medium"
+                : "text-text-primary font-medium"
             }`}
           >
             {selectedOption ? selectedOption.label : placeholder}
@@ -184,15 +184,15 @@ export default function Select({
           {options.length > 0 ? (
             <ul className="flex flex-col gap-1">
               {options.map((opt, index) => {
-                const isSelected = String(opt.value) === String(value)
-                const isHighlighted = index === highlightedIndex
-                const isOptionDisabled = Boolean(opt.disabled)
+                const isSelected = String(opt.value) === String(value);
+                const isHighlighted = index === highlightedIndex;
+                const isOptionDisabled = Boolean(opt.disabled);
 
                 return (
                   <li
                     key={opt.value}
                     ref={(el) => {
-                      optionRefs.current[index] = el
+                      optionRefs.current[index] = el;
                     }}
                     role="option"
                     aria-selected={isSelected}
@@ -201,7 +201,7 @@ export default function Select({
                     onClick={() => handleSelectOption(opt)}
                     className={`group/item flex items-center justify-between gap-3 rounded-shape-sm px-3.5 py-2.5 text-sm transition-all duration-150 select-none ${
                       isOptionDisabled
-                        ? "opacity-50 cursor-not-allowed text-text-secondary"
+                        ? "cursor-not-allowed text-text-secondary bg-surface-muted"
                         : "cursor-pointer"
                     } ${
                       isSelected
@@ -220,11 +220,11 @@ export default function Select({
                       />
                     )}
                   </li>
-                )
+                );
               })}
             </ul>
           ) : (
-            <div className="px-4 py-6 text-center text-xs text-text-secondary">
+            <div className="px-4 py-6 text-center text-xs text-text-primary">
               No hay opciones disponibles
             </div>
           )}
@@ -241,5 +241,5 @@ export default function Select({
         </p>
       )}
     </div>
-  )
+  );
 }

@@ -7,7 +7,7 @@
     --semantic-brand-hover: var(--color-primary-950);
     --semantic-brand-soft: var(--color-tertiary-300);
     --semantic-brand-soft-hover: var(--color-tertiary-500);
-    --semantic-brand-soft-two: var(--color-secondary-300);
+    --semantic-brand-soft-two: var(--color-secondary-400);
     --semantic-brand-soft-two-hover: var(--color-secondary-600);
 
     /* ============= BACKGROUND================== */
@@ -98,11 +98,11 @@
     /* ============== BRAND ============== */
 
     --semantic-brand: var(--color-primary-950); /* Amarillo de marca, ligeramente menos brillante */
-    --semantic-brand-hover: var(--color-primary-700);
-    --semantic-brand-soft: var(--color-tertiary-800); /* Texto claro encima: 10.1:1 */
-    --semantic-brand-soft-hover: var(--color-tertiary-700);
-    --semantic-brand-soft-two: var(--color-secondary-950); /* Texto claro encima: 5.1:1 */
-    --semantic-brand-soft-two-hover: var(--color-tertiary-800);
+    --semantic-brand-hover: var(--color-primary-500);
+    --semantic-brand-soft: var(--color-tertiary-500); /* Texto claro encima: 10.1:1 */
+    --semantic-brand-soft-hover: var(--color-tertiary-300);
+    --semantic-brand-soft-two: var(--color-secondary-600); /* Texto claro encima: 5.1:1 */
+    --semantic-brand-soft-two-hover: var(--color-secondary-400);
 
     /* ============= BACKGROUND ================== */
 

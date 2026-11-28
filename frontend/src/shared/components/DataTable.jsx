@@ -352,7 +352,6 @@ export default function DataTable({ data = [], columns = [] }) {
         </div>
 
         {/* Derecha: Ir a página */}
-       {/* Derecha: Ir a página */}
         <div className="hidden lg:flex items-center justify-end">
           <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-text-primary">
             <Input

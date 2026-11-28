@@ -114,9 +114,8 @@ export const getInventoryColumns = (sortConfig, onSort, onChanged) => [
 
       // 3. Mapeo de clases de Tailwind según estado
       const statusStyles = {
-        activo: "bg-success-container text-on-success-container border-success/30 font-semibold",
         disponible: "bg-success-container text-on-success-container border-success/30 font-semibold",
-        vencido: "bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-900/40 dark:text-rose-200 dark:border-rose-700 font-semibold",
+        vencido: "bg-error-container text-on-error-container border-error/30 font-semibold",
         averia: "bg-warning-container text-on-warning-container border-warning/30 font-semibold",
         agotado: "bg-surface-muted text-text-primary border-border font-semibold",
       };

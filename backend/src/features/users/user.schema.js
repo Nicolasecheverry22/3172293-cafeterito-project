@@ -72,6 +72,10 @@ export const updateUserSchema = Joi.object({
   ...userFields,
   ...imageFields("userImage", "La foto de perfil", { removable: true }),
   isActive: Joi.boolean().label("El estado"),
+  isSuperUser: Joi.boolean().label("El privilegio de superusuario"),
+  is_superuser: Joi.boolean().label("El privilegio de superusuario"),
+  isStaff: Joi.boolean().label("El estado de administrador"),
+  is_staff: Joi.boolean().label("El estado de administrador"),
 });
 
 // PATCH /api/users/:id/status

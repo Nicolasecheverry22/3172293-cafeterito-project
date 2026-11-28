@@ -5,18 +5,40 @@ import { Pencil } from "lucide-react";
 import { getDocumentTypes } from "@/services/selectService";
 import { getUserById, updateUser } from "@/services/userApi";
 import { getSessionUser, updateSessionUser } from "@/services/apiClient";
-import { buildImagePayload, IMAGE_ACCEPT, IMAGE_HINT, validateImageFile } from "@/shared/utils/image";
-import { getGroups } from "@/services/groupApi";
+import {
+  buildImagePayload,
+  IMAGE_ACCEPT,
+  IMAGE_HINT,
+  validateImageFile,
+} from "@/shared/utils/image";
 import usePermission from "@/shared/hooks/usePermission";
-import { createEditUserSchema } from "../../users/schemas/editUserSchema";
+import { createEditUserSchema, USER_ROLES } from "../../users/schemas/editUserSchema";
 import {
   showSystemErrorAlert,
   showSuccessAlert,
-  showCreateErrorAlert
+  showCreateErrorAlert,
 } from "@/shared/services/alertService";
 import { confirmDiscardChanges, isFormDirty } from "@/shared/services/confirmAction";
 
-// Convierte la respuesta del backend al estado del formulario
+const ROLE_OPTIONS = USER_ROLES.map((role) => ({ value: role, label: role }));
+
+const DB_GROUP_TO_ROLE = {
+  Mesero: "Mesero",
+  Cocinero: "Cocinero",
+  Caja: "Cajero",
+  Cajero: "Cajero",
+  Invitado: "Invitado",
+};
+
+const resolveInitialRole = (groups = []) => {
+  if (!Array.isArray(groups)) return "";
+  for (const group of groups) {
+    if (USER_ROLES.includes(group)) return group;
+    if (DB_GROUP_TO_ROLE[group]) return DB_GROUP_TO_ROLE[group];
+  }
+  return "";
+};
+
 const toFormData = (user) => ({
   userImage: [],
   userDocumentTypes: user.userDocumentTypes ?? "",
@@ -24,7 +46,9 @@ const toFormData = (user) => ({
   userName: user.userName ?? "",
   userPhone: user.userPhone ?? "",
   userEmail: user.userEmail ?? "",
-  groupNames: user.groups ?? [],
+  role: resolveInitialRole(user.groups),
+  isStaff: Boolean(user.is_staff ?? user.isStaff),
+  isSuperUser: Boolean(user.is_superuser ?? user.isSuperuser),
   isActive: Boolean(user.is_active),
 });
 
@@ -32,72 +56,100 @@ export default function EditUser() {
   const navigate = useNavigate();
   const { id } = useParams();
   const [documentTypes, setDocumentTypes] = useState([]);
-  const [groups, setGroups] = useState([]);
   const [formData, setFormData] = useState(null);
-  // Estado inicial del formulario (primer valor cargado) para saber si hay cambios
   const [initialForm, setInitialForm] = useState(null);
-  if (formData && !initialForm) setInitialForm(formData);
   const [currentImage, setCurrentImage] = useState(null);
   const [imageRemoved, setImageRemoved] = useState(false);
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
-  // Cambiar el rol = asignar permisos (manage_permissions); Administrador solo un superusuario
-  const { can, isSuperuser } = usePermission();
-  const canChangeRole = can("manage_permissions");
+
+  const { can, isSuperuser, isStaff: callerIsStaff } = usePermission();
+  const canChangeRole = Boolean(isSuperuser) || can("manage_permissions");
+
+  const targetWasStaff = Boolean(initialForm?.isStaff);
+  const targetWasSuperuser = Boolean(initialForm?.isSuperUser);
+
+  const canToggleSuperuser =
+    Boolean(isSuperuser) && !(targetWasSuperuser && !isSuperuser);
+
+  const canToggleStaff =
+    Boolean(isSuperuser) ||
+    ((Boolean(callerIsStaff) || can("manage_permissions")) &&
+      !targetWasStaff &&
+      !targetWasSuperuser);
 
   useEffect(() => {
     getDocumentTypes().then(setDocumentTypes);
-    getGroups()
-      .then((data) => setGroups(data.filter((g) => g.is_active)))
-      .catch(() => setGroups([]));
   }, []);
 
-  // Carga el usuario real desde la BD
   useEffect(() => {
+    let active = true;
     getUserById(id)
       .then((user) => {
-        setFormData(toFormData(user));
+        if (!active) return;
+        const mapped = toFormData(user);
+        setFormData(mapped);
+        setInitialForm(mapped);
         setCurrentImage(user.userImage ?? null);
+        setImageRemoved(false);
       })
-      .catch(() =>
-        showSystemErrorAlert({ text: "El usuario que intentas editar no existe." })
-          .then(() => navigate("/userList", { replace: true }))
-      );
+      .catch(() => {
+        if (!active) return;
+        showSystemErrorAlert({
+          text: "El usuario que intentas editar no existe.",
+        }).then(() => navigate("/userList", { replace: true }));
+      });
+    return () => {
+      active = false;
+    };
   }, [id, navigate]);
 
   if (!formData) {
     return (
-      <div className="min-h-[50vh] w-full flex items-center justify-center">
-        <p className="text-text-secondary">Cargando usuario...</p>
+      <div className="min-h-[40vh] w-full flex items-center justify-center">
+        <p className="text-text-primary">Cargando usuario...</p>
       </div>
     );
   }
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
-  };
+    const { name, value, type, checked } = e.target;
 
-  const toggleGroup = (groupName, checked) => {
-    setFormData((prev) => ({
-      ...prev,
-      groupNames: checked
-        ? [...prev.groupNames, groupName]
-        : prev.groupNames.filter((name) => name !== groupName),
-    }));
-    if (errors.groupNames) setErrors((prev) => ({ ...prev, groupNames: undefined }));
+    setFormData((prev) => {
+      if (type === "checkbox") {
+        if (name === "isSuperUser" && !canToggleSuperuser) return prev;
+        if (name === "isStaff" && !canToggleStaff) return prev;
+
+        const next = { ...prev, [name]: checked };
+        if (name === "isSuperUser" && checked) {
+          next.isStaff = true;
+        }
+        return next;
+      }
+
+      return { ...prev, [name]: value };
+    });
+
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
 
   const handleSave = async (e) => {
     e.preventDefault();
 
-    const result = createEditUserSchema().safeParse(formData);
+    const schema = createEditUserSchema({
+      actorIsSuperuser: Boolean(isSuperuser),
+      targetWasStaff,
+      targetWasSuperuser,
+    });
+    const result = schema.safeParse(formData);
 
     if (!result.success) {
       const fieldErrors = {};
       result.error.issues.forEach((issue) => {
-        fieldErrors[issue.path[0]] = issue.message;
+        const key = issue.path[0];
+        if (key && !fieldErrors[key]) {
+          fieldErrors[key] = issue.message;
+        }
       });
       setErrors(fieldErrors);
 
@@ -112,18 +164,36 @@ export default function EditUser() {
     setIsSaving(true);
 
     try {
-      // Foto nueva → comprimida + miniatura; quitada → removeImage; sin cambios → se conserva
-      const { userImage, ...fields } = result.data;
-      const imageFields = await buildImagePayload("userImage", userImage, { removed: imageRemoved });
+      const { userImage, role, isStaff, isSuperUser, ...fields } = result.data;
+      const imageFields = await buildImagePayload("userImage", userImage, {
+        removed: imageRemoved,
+      });
 
-      // PUT /api/users/:id -> actualiza datos y roles (grupos) en la BD
-      await updateUser(id, { ...fields, ...imageFields });
+      const finalSuperuser = Boolean(isSuperUser) && Boolean(isSuperuser);
+      const finalStaff = finalSuperuser
+        ? true
+        : targetWasStaff && !isSuperuser
+        ? true
+        : Boolean(isStaff);
 
-      // Si el usuario se editó a sí mismo, el avatar del navbar se actualiza de inmediato
+      await updateUser(id, {
+        ...fields,
+        ...imageFields,
+        role,
+        userRole: role,
+        groupNames: [role],
+        isStaff: finalStaff,
+        isSuperUser: finalSuperuser,
+        is_staff: finalStaff,
+        is_superuser: finalSuperuser,
+      });
+
       if (String(getSessionUser()?.id) === String(id)) {
         updateSessionUser({
           name: fields.userName,
-          ...(imageFields.userImageThumb && { imageThumb: imageFields.userImageThumb }),
+          ...(imageFields.userImageThumb && {
+            imageThumb: imageFields.userImageThumb,
+          }),
           ...(imageFields.removeImage && { imageThumb: null }),
         });
       }
@@ -137,7 +207,7 @@ export default function EditUser() {
     } catch (error) {
       console.error("Error al actualizar el usuario:", error);
       await showSystemErrorAlert({
-        text: error.message || "Los cambios no pudieron guardarse.",
+        text: error?.message || "Los cambios no pudieron guardarse.",
       });
     } finally {
       setIsSaving(false);
@@ -154,61 +224,98 @@ export default function EditUser() {
   };
 
   return (
-    <div className="bg-surface/70 dark:bg-surface/90 backdrop-blur-md rounded-shape-xl p-4 sm:p-6 md:p-2 border border-border/40 shadow-elevation-3">
-
-      <div className="max-w-7xl w-full mx-auto px-0 sm:px-6 mt-8 mb-6 flex items-center gap-3">
-        <Pencil className="w-9 h-9 text-text-primary" />
-        <h1 className="text-main font-heading font-bold text-text-primary text-2xl">
+    <div className="bg-surface/80 dark:bg-surface/90 backdrop-blur-md rounded-shape-xl p-4 border border-border-strong shadow-elevation-2">
+      <div className="max-w-7xl w-full mx-auto mb-3 flex items-center gap-3">
+        <Pencil className="w-6 h-6 text-text-primary" />
+        <h1 className="text-main font-heading font-bold text-text-primary">
           Editar Usuario
         </h1>
       </div>
 
-      <form onSubmit={handleSave} className="max-w-7xl w-full mx-auto px-0 sm:px-6 grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-
-        <div className="flex flex-col gap-6">
-          <div className="bg-surface-muted rounded-shape-xl p-4 sm:p-6 shadow-elevation-1 border border-border/50 flex flex-col items-center gap-4 text-center">
-            <p className="text-text-primary font-heading font-bold text-lg">Estado</p>
+      <form
+        onSubmit={handleSave}
+        className="max-w-7xl w-full mx-auto grid grid-cols-1 lg:grid-cols-4 gap-5 items-start"
+      >
+        <div className="flex flex-col gap-4">
+          <div className="bg-surface-muted rounded-shape-xl p-4 shadow-elevation-1 border border-border-strong flex flex-col items-center gap-2.5 text-center">
+            <p className="text-text-primary font-heading font-bold text-subtitle">
+              Estado
+            </p>
             <StatusSwitch
               size="lg"
-              checked={formData.isActive}
-              onChange={(checked) => setFormData((prev) => ({ ...prev, isActive: checked }))}
+              checked={Boolean(formData.isActive)}
+              onChange={(checked) =>
+                setFormData((prev) => ({ ...prev, isActive: checked }))
+              }
             />
           </div>
 
-          {/* Roles = grupos de la BD (mismo criterio que en el registro) */}
-          <div className="bg-surface-inverse/70 p-4 sm:p-6 rounded-shape-lg text-text-inverse space-y-3 shadow-inner">
-            <h3 className="font-heading text-subtitle mb-2">Tipo de Usuario:</h3>
-            {groups.map((group) => (
+          <div className="bg-surface-muted border border-border-strong p-4 rounded-shape-lg text-text-primary space-y-3">
+            <h3 className="font-heading text-subtitle text-text-primary">
+              Rol y Privilegios
+            </h3>
+
+            <Select
+              label="Rol del usuario"
+              name="role"
+              value={formData.role}
+              options={ROLE_OPTIONS}
+              placeholder="Seleccione un rol"
+              onChange={handleChange}
+              disabled={!canChangeRole}
+              error={errors.role}
+              required
+            />
+
+            <div className="space-y-2 pt-2 border-t border-border-strong">
               <Checkbox
-                key={group.group_id}
-                id={`group-${group.group_id}`}
-                name={`group-${group.group_id}`}
-                label={group.group_name}
-                checked={formData.groupNames.includes(group.group_name)}
-                onChange={(e) => toggleGroup(group.group_name, e.target.checked)}
-                disabled={!canChangeRole || (group.group_name === "Administrador" && !isSuperuser)}
+                id="edit-isStaff"
+                name="isStaff"
+                label="Administrador"
+                checked={Boolean(formData.isStaff)}
+                onChange={handleChange}
+                disabled={!canToggleStaff}
               />
-            ))}
+              {errors.isStaff && (
+                <span className="text-error text-small block" role="alert">
+                  {errors.isStaff}
+                </span>
+              )}
+
+              <Checkbox
+                id="edit-isSuperUser"
+                name="isSuperUser"
+                label="Superusuario"
+                checked={Boolean(formData.isSuperUser)}
+                onChange={handleChange}
+                disabled={!canToggleSuperuser}
+              />
+              {errors.isSuperUser && (
+                <span className="text-error text-small block" role="alert">
+                  {errors.isSuperUser}
+                </span>
+              )}
+            </div>
+
             {!canChangeRole && (
-              <p className="text-small opacity-90">No tienes permiso para cambiar el rol de un usuario.</p>
-            )}
-            {errors.groupNames && (
-              <span className="text-error text-small block">{errors.groupNames}</span>
+              <p className="text-small text-text-primary">
+                No tienes permiso para cambiar el rol de un usuario.
+              </p>
             )}
           </div>
         </div>
 
-        <div className="lg:col-span-3 bg-surface-muted rounded-shape-xl p-4 sm:p-6 md:p-8 shadow-elevation-1 border border-border/50 flex flex-col gap-8">
-
+        <div className="lg:col-span-3 bg-surface-muted rounded-shape-xl p-4 sm:p-5 shadow-elevation-1 border border-border-strong flex flex-col gap-4">
           <div className="w-full flex flex-col items-center">
-            <span className="font-label text-text-primary text-small block mb-2">
-              Foto de perfil (opcional)
+            <span className="font-label text-text-primary text-small block mb-1">
+              Foto de perfil
             </span>
             <FileInput
               value={formData.userImage}
               onChange={(files) => {
                 setFormData((prev) => ({ ...prev, userImage: files }));
-                if (errors.userImage) setErrors((prev) => ({ ...prev, userImage: undefined }));
+                if (errors.userImage)
+                  setErrors((prev) => ({ ...prev, userImage: undefined }));
               }}
               existingUrl={imageRemoved ? null : currentImage}
               onRemoveExisting={() => setImageRemoved(true)}
@@ -221,7 +328,7 @@ export default function EditUser() {
             />
           </div>
 
-          <div className="bg-surface rounded-shape-lg p-4 sm:p-6 shadow-elevation-1 border border-border/40 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="bg-surface rounded-shape-lg p-4 shadow-elevation-1 border border-border-strong grid grid-cols-1 md:grid-cols-2 gap-3.5">
             <Select
               label="Tipo de Documento"
               name="userDocumentTypes"
@@ -266,15 +373,24 @@ export default function EditUser() {
             </div>
           </div>
 
-          <div className="flex gap-4 items-center justify-end border-t border-border/40 pt-6 max-sm:flex-col-reverse max-sm:items-stretch max-sm:*:w-full">
-            <Button variant="secondary" size="md" type="button" onClick={handleCancel}>
+          <div className="flex gap-3 items-center justify-end border-t border-border-strong pt-3 max-sm:flex-col-reverse max-sm:items-stretch max-sm:*:w-full">
+            <Button
+              variant="secondary"
+              size="md"
+              type="button"
+              onClick={handleCancel}
+            >
               Cancelar
             </Button>
-            <Button variant="primary" size="md" type="submit" disabled={isSaving}>
+            <Button
+              variant="primary"
+              size="md"
+              type="submit"
+              disabled={isSaving}
+            >
               {isSaving ? "Guardando..." : "Guardar Cambios"}
             </Button>
           </div>
-
         </div>
       </form>
     </div>

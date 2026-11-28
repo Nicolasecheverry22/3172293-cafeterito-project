@@ -1,5 +1,5 @@
-import { useState, useId } from "react"
-import { Eye, EyeOff, AlertCircle } from "lucide-react"
+import { useState, useId } from "react";
+import { Eye, EyeOff, AlertCircle } from "lucide-react";
 
 export default function Input({
   label,
@@ -9,17 +9,20 @@ export default function Input({
   variant = "primary",
   size = "md",
   className = "",
+  inputClassName = "",
   id,
+  onFocus,
+  onBlur,
   ...props
 }) {
-  const generatedId = useId()
-  const inputId = htmlFor || id || generatedId
+  const generatedId = useId();
+  const inputId = htmlFor || id || generatedId;
 
-  const [isFocused, setIsFocused] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const [isFocused, setIsFocused] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
-  const isPassword = type === "password"
-  const resolvedType = isPassword ? (showPassword ? "text" : "password") : type
+  const isPassword = type === "password";
+  const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
 
   const variants = {
     primary:
@@ -28,13 +31,13 @@ export default function Input({
       "bg-surface text-text-primary border-border-strong shadow-elevation-1 hover:bg-surface-muted hover:shadow-elevation-2",
     tertiary:
       "bg-transparent text-text-primary border-b-2 border-border-strong rounded-none px-1 shadow-none hover:border-focus-ring",
-  }
+  };
 
   const sizes = {
     sm: "h-10 text-xs sm:text-sm",
-    md: "h-12 text-sm sm:text-body",
+    md: "h-11 text-sm sm:text-body",
     lg: "h-14 text-base",
-  }
+  };
 
   const stateClasses = error
     ? "border-2 border-error focus:border-error focus:ring-2 focus:ring-error/40"
@@ -42,7 +45,7 @@ export default function Input({
     ? "border-2 border-focus-ring ring-2 ring-focus-ring/30 shadow-elevation-2"
     : isFocused && variant === "tertiary"
     ? "border-b-2 border-focus-ring"
-    : ""
+    : "";
 
   return (
     <div className={`w-full flex flex-col gap-1.5 ${className}`}>
@@ -67,12 +70,12 @@ export default function Input({
           type={resolvedType}
           aria-invalid={Boolean(error)}
           onFocus={(e) => {
-            setIsFocused(true)
-            props.onFocus?.(e)
+            setIsFocused(true);
+            onFocus?.(e);
           }}
           onBlur={(e) => {
-            setIsFocused(false)
-            props.onBlur?.(e)
+            setIsFocused(false);
+            onBlur?.(e);
           }}
           className={`
             w-full
@@ -82,12 +85,13 @@ export default function Input({
             ${isPassword ? "pr-11" : ""}
             font-body
             placeholder:text-text-secondary
-            disabled:bg-surface-muted disabled:text-text-secondary disabled:opacity-60 disabled:cursor-not-allowed
+            disabled:bg-surface-muted disabled:text-text-primary disabled:border-border-strong disabled:cursor-not-allowed
             transition-all duration-200
             focus:outline-none
             ${variants[variant] || variants.primary}
             ${sizes[size] || sizes.md}
             ${stateClasses}
+            ${inputClassName}
           `}
           {...props}
         />
@@ -103,9 +107,9 @@ export default function Input({
               absolute right-2.5
               inline-flex h-8 w-8 items-center justify-center
               rounded-shape-full
-              border border-border
+              border border-border-strong
               bg-surface text-text-primary
-              hover:bg-surface-muted hover:border-border-strong
+              hover:bg-surface-muted
               active:scale-95
               transition-all duration-150
               cursor-pointer
@@ -130,5 +134,5 @@ export default function Input({
         </p>
       )}
     </div>
-  )
+  );
 }

@@ -5,6 +5,7 @@ import UserForm from "../components/UserForm";
 import { getDocumentTypes } from "@/services/selectService";
 import { createUser } from "@/services/userApi";
 import { buildImagePayload } from "@/shared/utils/image";
+import usePermission from "@/shared/hooks/usePermission";
 import {
   showSuccessAlert,
   showCreateErrorAlert,
@@ -12,8 +13,16 @@ import {
 } from "@/shared/services/alertService";
 import { confirmDiscardChanges } from "@/shared/services/confirmAction";
 
+const ROLE_TO_GROUP_NAME = {
+  Mesero: "Mesero",
+  Cocinero: "Cocinero",
+  Cajero: "Caja",
+  Invitado: "Invitado",
+};
+
 export default function CreateUserPage() {
   const navigate = useNavigate();
+  const { isSuperuser } = usePermission();
   const [documentTypes, setDocumentTypes] = useState([]);
 
   useEffect(() => {
@@ -21,7 +30,6 @@ export default function CreateUserPage() {
   }, []);
 
   const handleCreateUser = async (validatedData) => {
-    // Validar si los campos obligatorios están presentes
     if (!validatedData || Object.keys(validatedData).length === 0) {
       await showCreateErrorAlert({
         entity: "usuario",
@@ -31,10 +39,20 @@ export default function CreateUserPage() {
     }
 
     try {
-      // Foto opcional: imagen comprimida + miniatura (base64)
-      const imageFields = await buildImagePayload("userImage", validatedData.userImage);
+      const imageFields = await buildImagePayload(
+        "userImage",
+        validatedData.userImage
+      );
 
-      // Mapeo de los campos del formulario al contrato del backend (POST /api/users)
+      const finalSuperuser =
+        Boolean(validatedData.isSuperUser) && Boolean(isSuperuser);
+      const finalStaff = finalSuperuser
+        ? true
+        : Boolean(validatedData.isStaff);
+
+      const resolvedGroupName =
+        ROLE_TO_GROUP_NAME[validatedData.role] ?? validatedData.role;
+
       const payload = {
         userName: validatedData.userName,
         userEmail: validatedData.userEmail,
@@ -44,11 +62,15 @@ export default function CreateUserPage() {
         userPassword: validatedData.userPassword,
         userAddress: validatedData.address || null,
         ...imageFields,
-        // isSuperuser/isStaff/isActive NO se envían: el backend los calcula
-        // (Administrador = superusuario; todo usuario nuevo queda activo).
-        // Los checkboxes de "Tipo de Usuario" definen los grupos (y con ellos los permisos)
-        groupNames: validatedData.groupNames ?? [],
-        // Autorización de tratamiento de datos: el formulario no deja enviar sin marcarla
+        role: validatedData.role,
+        userRole: validatedData.role,
+        groupNames: [resolvedGroupName],
+        isStaff: finalStaff,
+        isSuperUser: finalSuperuser,
+        is_staff: finalStaff,
+        is_superuser: finalSuperuser,
+        isActive: Boolean(validatedData.isActive),
+        is_active: Boolean(validatedData.isActive),
         dataConsent: true,
       };
 
@@ -64,13 +86,12 @@ export default function CreateUserPage() {
       console.error("Error al crear el usuario:", error);
       await showSystemErrorAlert({
         text:
-          error.message ||
+          error?.message ||
           "Ocurrió un error inesperado al intentar registrar el usuario.",
       });
     }
   };
 
-  // Sin cambios sale directo; con datos ingresados pide confirmación "warning"
   const handleCancel = async (isDirty) => {
     const canLeave = await confirmDiscardChanges({
       isDirty,
@@ -83,16 +104,16 @@ export default function CreateUserPage() {
   };
 
   return (
-    <div className="bg-surface/70 dark:bg-surface/90 backdrop-blur-md rounded-shape-xl p-4 sm:p-6 md:p-8 border border-border/40 shadow-elevation-3">
-      <div className="w-full max-w-6xl mx-auto p-4">
-        <div className="flex items-center gap-3 mb-6">
-          <UserPlus className="w-8 h-8 text-text-primary" />
+    <div className="bg-surface/80 dark:bg-surface/90 backdrop-blur-md rounded-shape-xl p-3 sm:p-4 border border-border-strong shadow-elevation-2">
+      <div className="w-full max-w-6xl mx-auto">
+        <div className="flex items-center gap-2.5 mb-3">
+          <UserPlus className="w-6 h-6 text-text-primary" />
           <h1 className="text-main font-heading font-bold text-text-primary">
             Registrar usuario
           </h1>
         </div>
 
-        <div className="bg-surface rounded-shape-xl p-4 sm:p-6 md:p-8 shadow-elevation-1">
+        <div className="bg-surface rounded-shape-xl p-4 shadow-elevation-1 border border-border-strong">
           <UserForm
             mode="create"
             documentTypes={documentTypes}

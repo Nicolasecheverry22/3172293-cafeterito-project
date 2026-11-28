@@ -77,10 +77,10 @@ export default function InvoiceView() {
 
           <div className="w-full flex flex-col gap-3">
             <p className="text-text-primary font-heading font-bold">Acciones</p>
-            <Button variant="primary" className="w-full gap-2" onClick={() => printReceiptPdf(invoice)}>
+            <Button variant="warm" className="w-full gap-2" onClick={() => printReceiptPdf(invoice)}>
               <Printer className="w-5 h-5" aria-hidden="true" /> Imprimir/PDF
             </Button>
-            <Button as={Link} to={`/OrderView/${invoice.orderId}`} variant="tertiary" className="w-full gap-2"
+            <Button as={Link} to={`/OrderView/${invoice.orderId}`} variant="primary" className="w-full gap-2"
               {...guard("view_order", "ver órdenes")}>
               <ClipboardList className="w-5 h-5" aria-hidden="true" /> Ver orden #{invoice.orderId}
             </Button>
