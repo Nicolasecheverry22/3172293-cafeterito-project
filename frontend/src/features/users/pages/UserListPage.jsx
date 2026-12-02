@@ -15,10 +15,11 @@ export default function UserListPage() {
   const [users, setUsers] = useState([]);
   const [loadError, setLoadError] = useState(null);
 
+  // El error se limpia al recibir la respuesta (no de forma síncrona dentro del efecto)
   const loadUsers = useCallback(() => {
-    setLoadError(null);
     getUsers()
-      .then((data) =>
+      .then((data) => {
+        setLoadError(null);
         setUsers(
           (Array.isArray(data) ? data : []).map((u) => {
             const isStaff = Boolean(u.is_staff ?? u.isStaff);
@@ -32,8 +33,8 @@ export default function UserListPage() {
               userRole: u.groups?.length ? u.groups.join(", ") : "Sin rol",
             };
           })
-        )
-      )
+        );
+      })
       .catch((err) => setLoadError(err?.message || "Error al cargar usuarios"));
   }, []);
 
