@@ -63,8 +63,9 @@ export default function EditUser() {
   const [errors, setErrors] = useState({});
   const [isSaving, setIsSaving] = useState(false);
 
-  const { can, isSuperuser, isStaff: callerIsStaff } = usePermission();
-  const canChangeRole = Boolean(isSuperuser) || can("manage_permissions");
+  const { isSuperuser, isAdmin, isStaff: callerIsStaff } = usePermission();
+  // Cambiar rol o is_staff es de administración (el backend lo verifica con isAdmin)
+  const canChangeRole = isAdmin;
 
   const targetWasStaff = Boolean(initialForm?.isStaff);
   const targetWasSuperuser = Boolean(initialForm?.isSuperUser);
@@ -74,7 +75,7 @@ export default function EditUser() {
 
   const canToggleStaff =
     Boolean(isSuperuser) ||
-    ((Boolean(callerIsStaff) || can("manage_permissions")) &&
+    ((Boolean(callerIsStaff) || isAdmin) &&
       !targetWasStaff &&
       !targetWasSuperuser);
 

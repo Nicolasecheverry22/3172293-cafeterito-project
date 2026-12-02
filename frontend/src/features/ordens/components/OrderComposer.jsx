@@ -41,12 +41,12 @@ export default function OrderComposer({
   onCharge,
 }) {
   const isEdit = mode === "edit";
-  const { can, guard } = usePermission();
+  const { can, guard, isAdmin } = usePermission();
 
   const canUpdate = !isEdit || can("update_order");
   const onlyPrepare = isEdit && !canUpdate && can("prepare_order");
   const canCancel = can("cancel_order");
-  const canChangeWaiter = isEdit && canUpdate && can("manage_permissions") && Array.isArray(waiters);
+  const canChangeWaiter = isEdit && canUpdate && isAdmin && Array.isArray(waiters);
 
   const [tableNumber, setTableNumber] = useState(initial.tableNumber);
   const [observations, setObservations] = useState(initial.observations ?? "");
