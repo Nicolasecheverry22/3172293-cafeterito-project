@@ -1,8 +1,9 @@
 // Fuente de verdad de la navegación autenticada: barra lateral (Sidebar), barra inferior
 // móvil (BottomNav) y títulos/breadcrumb de la barra superior (TopBar).
 //
-// Ítem: { key, label, shortLabel?, to, icon, permission?, badgeKey?, matchPaths }
+// Ítem: { key, label, shortLabel?, to, icon, permission?, adminOnly?, badgeKey?, matchPaths }
 //  - permission: código list_* (o el que corresponda); sin él, visible para todos.
+//  - adminOnly: solo para administradores (superusuario o grupo Administrador).
 //  - matchPaths: patrones de React Router en los que el ítem se marca activo (su listado
 //    y TODAS sus rutas hijas: crear, ver y editar). Cubren todas las rutas de router.jsx.
 //  - badgeKey: contador en vivo (ver resolveBadge y useNavBadges).
@@ -70,9 +71,12 @@ export const NAV_SECTIONS = [
       },
       {
         key: "permissions", label: "Permisos", to: "/permits", icon: ShieldCheck,
-        permission: "manage_permissions", matchPaths: ["/permits"],
+        adminOnly: true, matchPaths: ["/permits"],
       },
-      { key: "settings", label: "Configuración", to: "/settings", icon: Settings, matchPaths: ["/settings"] },
+      {
+        key: "settings", label: "Configuración", to: "/settings", icon: Settings,
+        adminOnly: true, matchPaths: ["/settings"],
+      },
     ],
   },
 ];
@@ -81,11 +85,16 @@ export const NAV_SECTIONS = [
 const BOTTOM_NAV_PRIORITY = ["orders", "invoices", "menu", "inventory", "users"];
 const BOTTOM_NAV_MODULES = 2;
 
+// ¿El usuario puede ver el ítem? (adminOnly y/o permission)
+export const canSeeItem = (item, can, isAdmin) =>
+  (!item.adminOnly || isAdmin) && (!item.permission || can(item.permission));
+
 // Secciones con solo los ítems permitidos; una sección sin ítems no se devuelve
-export const getVisibleSections = (can) =>
+// (p. ej. "Administración" desaparece para quien no ve Usuarios, Permisos ni Configuración).
+export const getVisibleSections = (can, isAdmin = false) =>
   NAV_SECTIONS.map((section) => ({
     ...section,
-    items: section.items.filter((item) => !item.permission || can(item.permission)),
+    items: section.items.filter((item) => canSeeItem(item, can, isAdmin)),
   })).filter((section) => section.items.length > 0);
 
 export function getBottomNavItems(sections) {

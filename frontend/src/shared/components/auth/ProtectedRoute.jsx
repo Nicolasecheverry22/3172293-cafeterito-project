@@ -1,7 +1,8 @@
 // fronted/src/shared/components/auth/ProtectedRoute.jsx
 // Bloquea las rutas privadas: sin token → login; con `permission` (código o lista, basta
-// uno) y sin ese permiso → página "Sin acceso" en lugar del módulo. Solo es interfaz:
-// el backend responde 403 de todas formas.
+// uno) y sin ese permiso → página "Sin acceso" en lugar del módulo. Con `adminOnly`, solo
+// un administrador (superusuario o grupo Administrador) entra. Solo es interfaz: el backend
+// responde 403 de todas formas.
 
 import { Link, Navigate } from "react-router-dom";
 import { ShieldAlert } from "lucide-react";
@@ -31,14 +32,14 @@ function NoAccess() {
   );
 }
 
-export default function ProtectedRoute({ children, permission }) {
-  const { canAny } = usePermission();
+export default function ProtectedRoute({ children, permission, adminOnly = false }) {
+  const { canAny, isAdmin } = usePermission();
 
   if (!getToken()) {
     return <Navigate to="/auth" replace />;
   }
 
-  if (permission && !canAny(permission)) {
+  if ((adminOnly && !isAdmin) || (permission && !canAny(permission))) {
     return <NoAccess />;
   }
 
