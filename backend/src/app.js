@@ -23,6 +23,10 @@ import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js
 
 const app = express();
 
+// Render (y Cloudflare) ponen un proxy delante: confiar en el primer salto para que
+// req.ip y express-rate-limit usen la IP real del cliente (X-Forwarded-For).
+app.set("trust proxy", 1);
+
 // No anunciar la tecnología del servidor
 app.disable("x-powered-by");
 
