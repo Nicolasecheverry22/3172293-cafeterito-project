@@ -3,7 +3,7 @@ import { userRepository } from "../users/user.repository.js";
 import { settingsRepository } from "../settings/settings.repository.js";
 import { httpError } from "../../utils/httpError.js";
 import { OPEN_ORDER_STATUSES, FINAL_ORDER_STATUSES, ORDER_TRANSITIONS } from "./order.constants.js";
-import { can, MANAGE_PERMISSIONS } from "../access/access.service.js";
+import { can, isAdmin } from "../access/access.service.js";
 import { FORBIDDEN_MESSAGE } from "../../middlewares/permission.middleware.js";
 
 // La entrada llega validada por order.schema.js (mesa, items y cantidades enteras > 0,
@@ -119,7 +119,7 @@ export const orderService = {
     }
     // Reasignar el mesero es una decisión de administración
     if (waiterId != null && waiterId !== current.waiterId &&
-        !(canUpdate && can(auth, MANAGE_PERMISSIONS))) {
+        !(canUpdate && isAdmin(auth))) {
       throw httpError(403, "Solo un administrador puede cambiar el mesero de una orden");
     }
 

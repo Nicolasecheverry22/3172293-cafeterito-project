@@ -1,7 +1,7 @@
 import { userRepository } from "./user.repository.js";
 import { normalizePermissionIds } from "../permissions/permissions.service.js";
 import { httpError } from "../../utils/httpError.js";
-import { accessService, can, MANAGE_PERMISSIONS } from "../access/access.service.js";
+import { accessService, isAdmin } from "../access/access.service.js";
 import { authRepository } from "../auth/auth.repository.js";
 import bcrypt from "bcrypt";
 
@@ -90,7 +90,7 @@ export const userService = {
       throw httpError(403, ONLY_SUPERUSER_GRANT);
     }
 
-    if (wantsStaff && !auth?.isSuperuser && !can(auth, MANAGE_PERMISSIONS)) {
+    if (wantsStaff && !isAdmin(auth)) {
       throw httpError(403, "No tienes permiso para asignar estado de administrador");
     }
 
@@ -132,7 +132,7 @@ export const userService = {
       targetGroups.length === groupNames.length &&
       groupNames.every((name) => targetGroups.includes(name));
 
-    if (!sameGroups && !auth?.isSuperuser && !can(auth, MANAGE_PERMISSIONS)) {
+    if (!sameGroups && !isAdmin(auth)) {
       throw httpError(403, "No tienes permiso para cambiar el rol de un usuario");
     }
 
@@ -160,8 +160,7 @@ export const userService = {
 
     if (
       nextStaff !== Boolean(target.is_staff) &&
-      !auth?.isSuperuser &&
-      !can(auth, MANAGE_PERMISSIONS)
+      !isAdmin(auth)
     ) {
       throw httpError(
         403,
@@ -282,6 +281,10 @@ export const userService = {
 
     const user = await loadTarget(userId, auth);
     if (!user) throw httpError(404, "Usuario no encontrado");
+
+    // manage_permissions y change_settings no se asignan directamente a nadie: son del
+    // grupo Administrador (un administrador ya los tiene por su grupo).
+    await accessService.assertNoReservedPermissions(ids);
 
     if (!auth?.isSuperuser && Array.isArray(auth?.permissions)) {
       const { rows } = await userRepository.getPermissionsByUserId(userId);

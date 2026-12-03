@@ -3,11 +3,11 @@
 
 import { Router } from "express";
 import { permissionsController } from "./permissions.controller.js";
-import { requirePermission } from "../../middlewares/permission.middleware.js";
-import { MANAGE_PERMISSIONS } from "../access/access.service.js";
+import { requireAdmin } from "../../middlewares/permission.middleware.js";
 
+// Solo administradores (superusuario o grupo Administrador).
 const router = Router();
 
-router.get("/", requirePermission(MANAGE_PERMISSIONS), permissionsController.getAll);
+router.get("/", requireAdmin, permissionsController.getAll);
 
 export default router;

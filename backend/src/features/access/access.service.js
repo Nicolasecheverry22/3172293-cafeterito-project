@@ -1,14 +1,21 @@
 // backend/src/features/access/access.service.js
 // Regla de autorización: superusuario → permisos directos → permisos por grupo (activos).
+// Administrador (isAdmin): superusuario o miembro activo del grupo "Administrador".
 
 import { accessRepository } from "./access.repository.js";
 import { httpError } from "../../utils/httpError.js";
+import { RESERVED_PERMISSION_MESSAGE } from "./access.constants.js";
 
-export const MANAGE_PERMISSIONS = "manage_permissions";
+export {
+  ADMIN_GROUP, MANAGE_PERMISSIONS, CHANGE_SETTINGS, RESERVED_PERMISSIONS,
+} from "./access.constants.js";
 
 // ¿El contexto (req.auth) tiene al menos uno de los permisos? El superusuario siempre puede.
 export const can = (auth, codes) =>
   Boolean(auth?.isSuperuser) || [].concat(codes).some((code) => auth?.permissions?.has(code));
+
+// ¿El contexto (req.auth) es de un administrador? (superusuario o grupo activo Administrador)
+export const isAdmin = (auth) => Boolean(auth?.isSuperuser || auth?.isAdmin);
 
 export const accessService = {
   async hasPermission(userId, permissionCode) {
@@ -16,20 +23,38 @@ export const accessService = {
     return can(auth, permissionCode);
   },
 
-  // { isSuperuser, permissions: Set } — lo usa loadPermissions una vez por petición
+  // Administrador: usuario activo superusuario o miembro del grupo activo "Administrador"
+  async isAdministrator(userId, db) {
+    return await accessRepository.isAdministrator(userId, db);
+  },
+
+  // { isSuperuser, isAdmin, permissions: Set } — lo usa loadPermissions una vez por petición
   async getContext(userId, db) {
-    const { isSuperuser, permissions } = await accessRepository.getAuthContext(userId, db);
-    return { isSuperuser, permissions: new Set(permissions) };
+    const { isSuperuser, isAdmin, permissions } = await accessRepository.getAuthContext(userId, db);
+    return { isSuperuser, isAdmin, permissions: new Set(permissions) };
   },
 
   // Para la sesión del frontend (login / refresh / perfil): codenames efectivos.
   // Al superusuario se le envía el catálogo completo. Es SOLO para la interfaz.
   async getSessionAccess(userId) {
-    const { isSuperuser, permissions } = await accessRepository.getAuthContext(userId);
+    const { isSuperuser, isAdmin, permissions } = await accessRepository.getAuthContext(userId);
     return {
       isSuperuser,
+      isAdmin,
       permissions: isSuperuser ? await accessRepository.getAllCodenames() : permissions,
     };
+  },
+
+  // manage_permissions y change_settings solo los tiene el grupo Administrador:
+  // 400 si se intentan asignar a otro grupo o directamente a un usuario.
+  async assertNoReservedPermissions(permissionIds) {
+    if ((await accessRepository.findReservedIds(permissionIds)).length > 0) {
+      throw httpError(400, RESERVED_PERMISSION_MESSAGE);
+    }
+  },
+
+  async getReservedPermissionIds() {
+    return await accessRepository.getReservedIds();
   },
 
   // ── Reglas anti-bloqueo (se llaman DENTRO de la transacción del cambio) ──
@@ -39,8 +64,8 @@ export const accessService = {
     if (before.isSuperuser && !after.isSuperuser) {
       throw httpError(409, "No puedes quitarte a ti mismo el rol de Administrador");
     }
-    if (!before.isSuperuser && before.permissions.has(MANAGE_PERMISSIONS) && !can(after, MANAGE_PERMISSIONS)) {
-      throw httpError(409, "No puedes quitarte a ti mismo el permiso de gestionar roles y permisos");
+    if (isAdmin(before) && !isAdmin(after)) {
+      throw httpError(409, "No puedes quitarte a ti mismo el rol de Administrador");
     }
   },
 

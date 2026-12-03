@@ -48,7 +48,8 @@ import { InvoiceListPage } from "@/features/invoices";
 import InvoiceView from "@/features/views/InvoiceView";
 
 // Cada módulo declara su permiso: sin él, ProtectedRoute muestra "Sin acceso" (el backend
-// responde 403 de todas formas). /home y /settings son visibles para cualquier usuario.
+// responde 403 de todas formas). /home y /profile son visibles para cualquier usuario;
+// /permits y /settings solo para administradores (adminOnly).
 const router = createBrowserRouter([
   {
     path: "/",
@@ -91,14 +92,14 @@ const router = createBrowserRouter([
           { path: "/inventoryList", element: <ProtectedRoute permission="list_inventory"><InventoryListPage /></ProtectedRoute> },
           { path: "/menuList", element: <ProtectedRoute permission="list_product"><MenuListPage /></ProtectedRoute> },
           { path: "/ordensList", element: <ProtectedRoute permission="list_order"><OrdensListPage /></ProtectedRoute> },
-          { path: "/settings", element: <SettingsPage /> },
+          { path: "/settings", element: <ProtectedRoute adminOnly><SettingsPage /></ProtectedRoute> },
           // Mi perfil: cualquier usuario autenticado
           { path: "/profile", element: <ProfilePage /> },
           { path: "/invoiceList", element: <ProtectedRoute permission="list_invoice"><InvoiceListPage /></ProtectedRoute> },
           { path: "/userCreate", element: <ProtectedRoute permission="create_user"><CreateUserPage /></ProtectedRoute> },
           { path: "/UserView/:id", element: <ProtectedRoute permission="view_user"><UserView /></ProtectedRoute> },
           { path: "/EditUser/:id", element: <ProtectedRoute permission="update_user"><EditUser /></ProtectedRoute> },
-          { path: "/permits", element: <ProtectedRoute permission="manage_permissions"><PermissionsManagementPage /></ProtectedRoute> },
+          { path: "/permits", element: <ProtectedRoute adminOnly><PermissionsManagementPage /></ProtectedRoute> },
           { path: "/providerCreate", element: <ProtectedRoute permission="create_provider"><CreateProviderPage /></ProtectedRoute> },
           { path: "/ProviderView/:id", element: <ProtectedRoute permission="view_provider"><ProviderView /></ProtectedRoute> },
           { path: "/EditProvider/:id", element: <ProtectedRoute permission="update_provider"><EditProvider /></ProtectedRoute> },

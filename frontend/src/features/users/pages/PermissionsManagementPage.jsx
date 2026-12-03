@@ -1,6 +1,8 @@
-// Gestión de permisos (requiere manage_permissions; la ruta y el backend lo verifican).
+// Gestión de permisos: solo administradores (la ruta usa adminOnly y el backend requireAdmin).
 // Catálogo agrupado por módulo (content_type.display_name) con "seleccionar todo" por módulo.
 // En modo usuario se distingue lo DIRECTO (editable) de lo HEREDADO de sus grupos (solo lectura).
+// Los permisos reservados (reserved: manage_permissions, change_settings) son exclusivos del
+// grupo Administrador: no se ofrecen como casillas; en ese grupo se muestran fijos.
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Save, UserRoundKey, Users, UserRound, Lock } from "lucide-react";
@@ -40,7 +42,7 @@ const sameSet = (a, b) => a.size === b.size && [...a].every((id) => b.has(id));
 
 export default function PermissionsManagementPage() {
   const navigate = useNavigate();
-  const { user: sessionUser, isSuperuser, guard } = usePermission();
+  const { user: sessionUser, isSuperuser } = usePermission();
 
   const [catalog, setCatalog] = useState([]);
   const [groups, setGroups] = useState([]);
@@ -58,7 +60,10 @@ export default function PermissionsManagementPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const modules = useMemo(() => groupByModule(catalog), [catalog]);
+  const reservedIds = useMemo(
+    () => new Set(catalog.filter((p) => p.reserved).map((p) => p.permission_id)),
+    [catalog]
+  );
   const groupOptions = useMemo(
     () =>
       groups.map((g) => ({
@@ -79,6 +84,16 @@ export default function PermissionsManagementPage() {
   const hasTarget = Boolean(selectedGroup || selectedUser);
   const group = groups.find((g) => String(g.group_id) === selectedGroup);
   const targetUser = users.find((u) => String(u.id) === selectedUser);
+  const isAdminGroup = group?.group_name === ADMIN_GROUP;
+
+  // Reservados: visibles (fijos) solo en el grupo Administrador o, en modo usuario, si los
+  // hereda de ese grupo. Nunca como casilla asignable.
+  const visibleCatalog = useMemo(
+    () =>
+      catalog.filter((p) => !p.reserved || isAdminGroup || (selectedUser && inheritedFrom.has(p.permission_id))),
+    [catalog, isAdminGroup, selectedUser, inheritedFrom]
+  );
+  const modules = useMemo(() => groupByModule(visibleCatalog), [visibleCatalog]);
   const targetLabel = group
     ? `el grupo ${group.group_name}`
     : targetUser
@@ -87,7 +102,7 @@ export default function PermissionsManagementPage() {
 
   // Solo un superusuario edita el grupo Administrador o a otro superusuario (regla del backend)
   const lockedReason =
-    !isSuperuser && group?.group_name === ADMIN_GROUP
+    !isSuperuser && isAdminGroup
       ? "Solo un superusuario puede modificar los permisos del grupo Administrador."
       : !isSuperuser && targetUser?.is_superuser
         ? "Solo un superusuario puede modificar los permisos de otro superusuario."
@@ -117,8 +132,12 @@ export default function PermissionsManagementPage() {
     request
       .then((rows) => {
         if (!isCurrent) return;
+        // Los reservados nunca son editables (el backend los mantiene en Administrador)
         const editable = new Set(
-          rows.filter((r) => (selectedGroup ? true : r.is_direct)).map((r) => r.permission_id)
+          rows
+            .filter((r) => (selectedGroup ? true : r.is_direct))
+            .map((r) => r.permission_id)
+            .filter((id) => !reservedIds.has(id))
         );
         setSelectedIds(editable);
         setSavedIds(new Set(editable));
@@ -139,7 +158,7 @@ export default function PermissionsManagementPage() {
     return () => {
       isCurrent = false;
     };
-  }, [selectedGroup, selectedUser, hasTarget]);
+  }, [selectedGroup, selectedUser, hasTarget, reservedIds]);
 
   const resetAssignment = (nextTarget) => {
     setSelectedIds(new Set());
@@ -167,9 +186,11 @@ export default function PermissionsManagementPage() {
       return next;
     });
 
-  // Solo se editan los que no vienen heredados de un grupo
+  // Solo se editan los que no vienen heredados de un grupo ni están reservados
   const editableIdsOf = (module) =>
-    module.permissions.map((p) => p.permission_id).filter((id) => !inheritedFrom.has(id));
+    module.permissions
+      .map((p) => p.permission_id)
+      .filter((id) => !inheritedFrom.has(id) && !reservedIds.has(id));
 
   const toggleModule = (module, checked) => {
     const ids = editableIdsOf(module);
@@ -251,7 +272,8 @@ export default function PermissionsManagementPage() {
     }
   };
 
-  const totalSelected = selectedIds.size + [...inheritedFrom.keys()].filter((id) => !selectedIds.has(id)).length;
+  const fixedIds = new Set([...inheritedFrom.keys(), ...(isAdminGroup ? reservedIds : [])]);
+  const totalSelected = selectedIds.size + [...fixedIds].filter((id) => !selectedIds.has(id)).length;
 
   return (
     <div className="bg-background/95 rounded-shape-xl p-4 sm:p-6 md:p-4 border border-border/40 shadow-elevation-3">
@@ -337,7 +359,7 @@ export default function PermissionsManagementPage() {
             )}
             {hasTarget && !isLoading && (
               <p className="mb-6 text-small text-text-secondary" aria-live="polite">
-                {totalSelected} de {catalog.length} permisos{isDirty ? " · cambios sin guardar" : ""}
+                {totalSelected} de {visibleCatalog.length} permisos{isDirty ? " · cambios sin guardar" : ""}
               </p>
             )}
 
@@ -367,13 +389,14 @@ export default function PermissionsManagementPage() {
                       const id = permission.permission_id;
                       const fromGroups = inheritedFrom.get(id);
                       const isDirect = selectedUser && savedIds.has(id);
+                      const isAlwaysIncluded = permission.reserved && isAdminGroup;
                       return (
                         <Checkbox
                           key={id}
                           id={`perm-${id}`}
                           name={permission.permission_codename}
-                          checked={Boolean(fromGroups) || selectedIds.has(id)}
-                          disabled={!canEdit || Boolean(fromGroups)}
+                          checked={Boolean(fromGroups) || isAlwaysIncluded || selectedIds.has(id)}
+                          disabled={!canEdit || Boolean(fromGroups) || permission.reserved}
                           onChange={(e) => togglePermission(id, e.target.checked)}
                           label={
                             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -384,6 +407,11 @@ export default function PermissionsManagementPage() {
                                 </span>
                               )}
                               {isDirect && <span className="perm-badge perm-badge--direct">Directo</span>}
+                              {isAlwaysIncluded && (
+                                <span className="perm-badge perm-badge--inherited">
+                                  Incluido siempre (exclusivo del administrador)
+                                </span>
+                              )}
                             </span>
                           }
                         />
@@ -402,7 +430,6 @@ export default function PermissionsManagementPage() {
               type="submit"
               disabled={!canEdit || !isDirty || isSaving}
               className="flex items-center gap-2"
-              {...guard("manage_permissions", "gestionar roles y permisos")}
             >
               <Save className="w-5 h-5" aria-hidden="true" />
               {isSaving ? "Guardando..." : "Guardar cambios"}

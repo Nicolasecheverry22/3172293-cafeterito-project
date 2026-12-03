@@ -1,8 +1,7 @@
 import { Router } from "express";
 import { userController } from "./user.controller.js";
 import { validate } from "../../middlewares/validate.middleware.js";
-import { requirePermission } from "../../middlewares/permission.middleware.js";
-import { MANAGE_PERMISSIONS } from "../access/access.service.js";
+import { requirePermission, requireAdmin } from "../../middlewares/permission.middleware.js";
 import { idParam } from "../../utils/joi.js";
 import {
   createUserSchema, updateUserSchema, userStatusSchema, userReportQuery, userListQuery,
@@ -24,9 +23,9 @@ router.get("/", requirePermission("list_user"), validate({ query: userListQuery 
 // RUTA DE REPORTE (debe ir antes de /:id para evitar conflictos)
 router.get("/report-data", requirePermission("report_user"), validate({ query: userReportQuery }), userController.getReportData);
 
-// Permisos individuales del usuario
-router.get("/:id/permissions", requirePermission(MANAGE_PERMISSIONS), validate({ params: idParam }), userController.getPermissions);
-router.put("/:id/permissions", requirePermission(MANAGE_PERMISSIONS), validate({ params: idParam }), userController.updatePermissions);
+// Permisos individuales del usuario: solo administradores
+router.get("/:id/permissions", requireAdmin, validate({ params: idParam }), userController.getPermissions);
+router.put("/:id/permissions", requireAdmin, validate({ params: idParam }), userController.updatePermissions);
 
 router.get("/:id", requirePermission("view_user"), validate({ params: idParam }), userController.getById);
 router.post("/", requirePermission("create_user"), validate({ body: createUserSchema }), userController.create);

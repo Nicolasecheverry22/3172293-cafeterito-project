@@ -49,7 +49,7 @@ function useMediaQuery(query) {
 
 export default function AppShell() {
   const { pathname } = useLocation();
-  const { can } = usePermission();
+  const { can, isAdmin } = usePermission();
   const isTablet = useMediaQuery("(min-width: 768px)");
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [collapsed, setCollapsed] = useState(readCollapsed);
@@ -84,7 +84,7 @@ export default function AppShell() {
 
   const meta = getRouteMeta(pathname);
   const activeKey = meta.item?.key;
-  const sections = getVisibleSections(can);
+  const sections = getVisibleSections(can, isAdmin);
   const isDetail = meta.back;
   const badges = useNavBadges();
   const getBadge = (item) => resolveBadge(item.badgeKey, badges, can);
