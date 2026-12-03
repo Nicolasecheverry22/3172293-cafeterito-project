@@ -15,6 +15,7 @@ import orderRoutes from "./features/orders/order.routes.js";
 import settingsRoutes from "./features/settings/settings.routes.js";
 import invoiceRoutes from "./features/invoices/invoice.routes.js";
 import dashboardRoutes from "./features/dashboard/dashboard.routes.js";
+import healthRoutes from "./features/health/health.routes.js";
 import { productController } from "./features/products/product.controller.js";
 
 import { authenticateToken } from "./middlewares/auth.middleware.js";
@@ -46,6 +47,7 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "3mb" }));
 
 // ── Rutas públicas ──────────────────────────────────────────────
+app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 // Productos más vendidos: los muestra el Home antes de iniciar sesión
 app.get("/api/products/top-selling", productController.getTopSelling);
