@@ -15,6 +15,9 @@ export default function usePermission() {
   const user = useSessionUser();
   const isSuperuser = Boolean(user?.isSuperuser ?? user?.is_superuser);
   const isStaff = Boolean(user?.isStaff ?? user?.is_staff);
+  // Administrador: superusuario o grupo activo "Administrador" (lo calcula el backend en
+  // login/refresh). Solo para la interfaz: el backend lo vuelve a verificar (requireAdmin).
+  const isAdmin = isSuperuser || Boolean(user?.isAdmin);
   const granted = user?.permissions ?? [];
 
   const canAny = (codes) =>
@@ -29,5 +32,5 @@ export default function usePermission() {
           title: `No tienes permiso para ${action}`,
         };
 
-  return { user, isSuperuser, isStaff, can, canAny, guard };
+  return { user, isSuperuser, isAdmin, isStaff, can, canAny, guard };
 }

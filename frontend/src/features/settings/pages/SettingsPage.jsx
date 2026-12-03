@@ -12,10 +12,9 @@ const MIN_TABLES = 1;
 const MAX_TABLES = 200;
 const clamp = (n) => Math.min(Math.max(n, MIN_TABLES), MAX_TABLES);
 
-// Visible para todos; sin change_settings queda en solo lectura.
+// Solo administradores (la ruta usa adminOnly y el backend requireAdmin).
 export default function SettingsPage() {
-  const { can, guard } = usePermission();
-  const canEdit = can("change_settings");
+  const { can } = usePermission();
   const canSeeOrders = can("list_order");
   const [saved, setSaved] = useState(null);        // { tableCount, updatedAt, updatedBy }
   const [draft, setDraft] = useState("");           // texto del input (permite borrar y escribir)
@@ -62,7 +61,7 @@ export default function SettingsPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!canEdit || !isDirty || blocked.length) return;
+    if (!isDirty || blocked.length) return;
     if (value < saved.tableCount) {
       const removed = saved.tableCount - value;
       const { isConfirmed } = await showConfirmAlert({
@@ -113,11 +112,6 @@ export default function SettingsPage() {
                 <p className="settings-card__hint">
                   Define cuántas mesas aparecen al registrar una orden. Se numeran del 1 al total.
                 </p>
-                {!canEdit && (
-                  <p className="settings-card__readonly" role="note">
-                    Solo lectura: tu rol no tiene permiso para modificar la configuración.
-                  </p>
-                )}
               </div>
             </header>
 
@@ -125,7 +119,7 @@ export default function SettingsPage() {
               <label htmlFor="tableCount" className="table-count__label">Cantidad de mesas</label>
               <div className="table-count__control">
                 <button type="button" className="table-count__btn touch-target" onClick={() => step(-1)}
-                  disabled={!canEdit || (isValid && value <= MIN_TABLES)} aria-label="Quitar una mesa">
+                  disabled={isValid && value <= MIN_TABLES} aria-label="Quitar una mesa">
                   <Minus aria-hidden="true" />
                 </button>
                 <input
@@ -136,13 +130,12 @@ export default function SettingsPage() {
                   max={MAX_TABLES}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
-                  readOnly={!canEdit}
                   className="table-count__input"
                   aria-invalid={!isValid}
                   aria-describedby="tableCount-help"
                 />
                 <button type="button" className="table-count__btn touch-target" onClick={() => step(1)}
-                  disabled={!canEdit || (isValid && value >= MAX_TABLES)} aria-label="Agregar una mesa">
+                  disabled={isValid && value >= MAX_TABLES} aria-label="Agregar una mesa">
                   <Plus aria-hidden="true" />
                 </button>
               </div>
@@ -177,11 +170,10 @@ export default function SettingsPage() {
                 {saved.updatedBy ? `Última modificación: ${saved.updatedAt} por ${saved.updatedBy}` : "Valor inicial del sistema"}
               </span>
               <div className="settings-card__actions">
-                <Button variant="secondary" disabled={!isDirty || isSaving || !canEdit} onClick={() => setDraft(String(saved.tableCount))}>
+                <Button variant="secondary" disabled={!isDirty || isSaving} onClick={() => setDraft(String(saved.tableCount))}>
                   Descartar
                 </Button>
-                <Button variant="primary" type="submit" disabled={!isDirty || blocked.length > 0 || isSaving}
-                  {...guard("change_settings", "modificar la configuración")}>
+                <Button variant="primary" type="submit" disabled={!isDirty || blocked.length > 0 || isSaving}>
                   {isSaving ? "Guardando..." : "Guardar cambios"}
                 </Button>
               </div>

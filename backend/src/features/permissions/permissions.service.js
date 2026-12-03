@@ -1,6 +1,7 @@
 // backend/src/features/permissions/permissions.service.js
 
 import { permissionsRepository } from "./permissions.repository.js";
+import { RESERVED_PERMISSIONS } from "../access/access.constants.js";
 
 // Valida y limpia una lista de ids de permisos que llega en el body.
 // Retorna null si el formato es inválido; un arreglo (posiblemente vacío) si es válido.
@@ -15,7 +16,12 @@ export const normalizePermissionIds = (permissionIds) => {
 };
 
 export const permissionsService = {
+  // reserved: exclusivo del grupo Administrador (la interfaz no lo ofrece como asignable)
   async getAll() {
-    return await permissionsRepository.getAll();
+    const permissions = await permissionsRepository.getAll();
+    return permissions.map((permission) => ({
+      ...permission,
+      reserved: RESERVED_PERMISSIONS.includes(permission.permission_codename),
+    }));
   },
 };

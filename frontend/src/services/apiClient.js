@@ -44,14 +44,21 @@ export function setSession({ token, user }) {
   }
 }
 
-// ¿El usuario en sesión tiene alguno de los permisos? (login/refresh guardan isSuperuser y
-// permissions). Es SOLO para la interfaz: el backend vuelve a verificar cada petición.
+// ¿El usuario en sesión tiene alguno de los permisos? (login/refresh guardan isSuperuser,
+// isAdmin y permissions). Es SOLO para la interfaz: el backend vuelve a verificar cada petición.
 // Para componentes React usar el hook usePermission (se actualiza con SESSION_EVENT).
 export function sessionCan(codes) {
   const user = getSessionUser();
   if (user?.isSuperuser) return true;
   const granted = user?.permissions ?? [];
   return [].concat(codes).some((code) => granted.includes(code));
+}
+
+// ¿El usuario en sesión es administrador? (superusuario o grupo activo "Administrador").
+// Permisos y Configuración dependen de esto, no de un permiso asignable.
+export function sessionIsAdmin() {
+  const user = getSessionUser();
+  return Boolean(user?.isSuperuser || user?.isAdmin);
 }
 
 // Orden de redirección tras el login (primer módulo permitido). La navegación de la

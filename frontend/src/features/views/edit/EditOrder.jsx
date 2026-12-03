@@ -17,9 +17,9 @@ const formatCOP = (value) => `$${Number(value ?? 0).toLocaleString("es-CO")}`;
 export default function EditOrder() {
   const navigate = useNavigate();
   const { id } = useParams();
-  const { can } = usePermission();
-  // Reasignar el mesero es de administración (el backend exige update_order + manage_permissions)
-  const canChangeWaiter = can("update_order") && can("manage_permissions") && can("list_user");
+  const { can, isAdmin } = usePermission();
+  // Reasignar el mesero es de administración (el backend exige update_order + ser administrador)
+  const canChangeWaiter = can("update_order") && isAdmin && can("list_user");
 
   const [order, setOrder] = useState(null);
   const [products, setProducts] = useState([]);
