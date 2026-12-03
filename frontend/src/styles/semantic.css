@@ -1,0 +1,154 @@
+:root{
+    /* ============== LIGHT THEME============= */
+
+    /* ============== BRAND============== */
+
+    --semantic-brand: var(--color-primary-500);
+    --semantic-brand-hover: var(--color-primary-950);
+    --semantic-brand-soft: var(--color-tertiary-300);
+    --semantic-brand-soft-hover: var(--color-tertiary-500);
+    --semantic-brand-soft-two: var(--color-secondary-400);
+    --semantic-brand-soft-two-hover: var(--color-secondary-600);
+
+    /* ============= BACKGROUND================== */
+
+    --semantic-background: var(--color-white);/*Fondo de toda la aplicacion*/
+    --semantic-surface: var(--color-gray-400);/*Fondo de modales,cards,containers*/
+    --semantic-surface-muted: var(--color-gray-200);/*Zonas secundarias, con menos importancia*/
+    --semantic-surface-inverse: var(--color-gray-800);
+
+    /* ============ TEXT ================== */
+
+    --semantic-text-primary: var(--color-gray-900); /* Color principal de lectura, titulos, texto  base del documento*/
+    --semantic-text-secondary: var(--color-gray-700); /*Textos menos dominantes*/
+    --semantic-text-muted: var(--color-gray-500); /*Texto deshabilitado por ejemplo*/
+    --semantic-text-inverse: var(--color-white); /*Texto invertido*/
+    --semantic-text-on-brand: var(--color-gray-900); /*Texto sobre fondos de marca (bg-brand), igual en ambos temas*/
+
+    /* ============ BORDER ================== */
+
+    --semantic-border: var(--color-gray-400); /* Borde principal de todos los componentes*/
+    --semantic-border-strong: var(--color-gray-700); /* Bordes mas fuertes */
+    
+    /* ============ FOCUS ================== */
+
+    /* El amarillo daba 1.07:1 sobre blanco (foco invisible). gray-900: ~15:1 */
+    --semantic-focus-ring: var(--color-gray-900);
+    --semantic-focus-border: var(--semantic-focus-ring); /* global.css lo referenciaba sin definir */
+
+
+    /* ============ STATE ================== */
+
+    /* Patrón M3: color / on-color (texto sobre relleno) / container / on-container.
+       Todas las parejas texto-fondo cumplen ≥ 4.5:1. */
+    --semantic-success: var(--color-success-700);          /* 5.0:1 sobre blanco */
+    --semantic-on-success: var(--color-white);
+    --semantic-success-container: var(--color-success-100);
+    --semantic-on-success-container: var(--color-success-900);
+
+    --semantic-warning: var(--color-secondary-950);        /* 5.0:1 sobre blanco */
+    --semantic-on-warning: var(--color-white);
+    --semantic-warning-container: var(--color-warning-100);
+    --semantic-on-warning-container: var(--color-warning-900);
+
+    --semantic-error: var(--color-tertiary-700);
+    --semantic-on-error: var(--color-white);
+    --semantic-error-container: var(--color-tertiary-50);
+    --semantic-on-error-container: var(--color-tertiary-800);
+
+    --semantic-info: var(--color-info-700);
+    --semantic-on-info: var(--color-white);
+    --semantic-info-container: var(--color-info-100);
+    --semantic-on-info-container: var(--color-info-900);
+
+    color-scheme: light;
+    
+    /* ============ TYPOGRAPHY ================== */
+
+    --semantic-font-size-display: var(--fs-xxl);/*Texto de alto impacto, texto protagonista, hero,numeros grandes*/
+    --semantic-font-size-h1: var(--fs-lg);
+    --semantic-font-size-h2: var(--fs-md);
+    --semantic-font-size-h3: var(--fs-sm);
+    --semantic-font-size-body: var(--fs-xs);
+    --semantic-font-size-medium: var(--fs-xxs);
+    --semantic-font-size-small: var(--fs-xxxs);
+    /* Caption: texto auxiliar. Antes 0.5rem (8px), ilegible; M3 label-s = 11px */
+    --semantic-font-size-caption: 0.6875rem;
+
+    /* ============ FONT WEIGHT ================== */
+
+    --semantic-font-weight-heading: var(--font-weight-bold);
+    --semantic-font-weight-body: var(--font-weight-regular);
+    --semantic-font-weight-label: 500; /* M3: etiquetas medium (500), no light (200) */
+
+   /* ============================================= */
+
+   /* YA NO DEPENDEMOS DE NOMBRES DE COLOR, DEPENDEMOS ES DE INTENCION */
+
+   /* ======================================================*/
+
+}
+
+[data-theme="dark"]{
+    /* ============== DARK THEME ============= */
+    /* Solo colores: la tipografía y los pesos se heredan de :root */
+
+    color-scheme: dark; /* Controles nativos (scroll, date, select) en oscuro */
+
+    /* ============== BRAND ============== */
+
+    --semantic-brand: var(--color-primary-950); /* Amarillo de marca, ligeramente menos brillante */
+    --semantic-brand-hover: var(--color-primary-500);
+    --semantic-brand-soft: var(--color-tertiary-500); /* Texto claro encima: 10.1:1 */
+    --semantic-brand-soft-hover: var(--color-tertiary-300);
+    --semantic-brand-soft-two: var(--color-secondary-600); /* Texto claro encima: 5.1:1 */
+    --semantic-brand-soft-two-hover: var(--color-secondary-400);
+
+    /* ============= BACKGROUND ================== */
+
+    --semantic-background: var(--color-gray-950);
+    --semantic-surface: var(--color-gray-800);
+    --semantic-surface-muted: var(--color-gray-900);
+    --semantic-surface-inverse: var(--color-gray-200);
+
+    /* ============ TEXT ================== */
+
+    --semantic-text-primary: var(--color-gray-50);   /* 16.4:1 sobre background, 10:1 sobre surface */
+    --semantic-text-secondary: var(--color-gray-200); /* 11.6:1 sobre background, 7.1:1 sobre surface */
+    --semantic-text-muted: var(--color-gray-300);   /* 5.5:1 sobre surface */
+    --semantic-text-inverse: var(--color-gray-950);
+    --semantic-text-on-brand: var(--color-gray-900);  /* 12.2:1 sobre el amarillo de marca */
+
+    /* ============ BORDER ================== */
+
+    --semantic-border: var(--color-gray-700);
+    --semantic-border-strong: var(--color-gray-500);
+
+    /* ============ FOCUS ================== */
+
+    --semantic-focus-ring: var(--color-primary-700); /* amarillo: ~8:1 sobre fondos oscuros */
+    --semantic-focus-border: var(--semantic-focus-ring);
+
+    /* ============ STATE ================== */
+    /* En oscuro el color es claro y el texto encima, oscuro (como M3) */
+
+    --semantic-success: var(--color-success-400);
+    --semantic-on-success: var(--color-gray-950);
+    --semantic-success-container: var(--color-success-900);
+    --semantic-on-success-container: var(--color-success-100);
+
+    --semantic-warning: var(--color-secondary-400);
+    --semantic-on-warning: var(--color-gray-950);
+    --semantic-warning-container: var(--color-warning-900);
+    --semantic-on-warning-container: var(--color-warning-100);
+
+    --semantic-error: var(--color-tertiary-200);   /* 4.8:1 sobre surface */
+    --semantic-on-error: var(--color-gray-950);
+    --semantic-error-container: var(--color-tertiary-900);
+    --semantic-on-error-container: var(--color-tertiary-100);
+
+    --semantic-info: var(--color-info-400);
+    --semantic-on-info: var(--color-gray-950);
+    --semantic-info-container: var(--color-info-900);
+    --semantic-on-info-container: var(--color-info-100);
+}

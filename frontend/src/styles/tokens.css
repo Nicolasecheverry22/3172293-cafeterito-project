@@ -1,0 +1,155 @@
+
+
+:root {
+    --color-primary-950: #F0EA00;
+    --color-primary-900: #FFFF00;
+    --color-primary-800: #FFFF19;
+    --color-primary-700: #FFFF33;
+    --color-primary-600: #FFFF4D;
+    --color-primary-500: #FFFF66;
+    --color-primary-400: #FFFF80;
+    --color-primary-300: #FFFF99;
+    --color-primary-200: #FFFFB3;
+    --color-primary-100: #FFFFCC;
+    --color-primary-50: #FFFFE6;
+
+    
+    --color-secondary-950: #B34700;
+    --color-secondary-900: #E65100;
+    --color-secondary-800: #EF6C00;
+    --color-secondary-700: #F57C00;
+    --color-secondary-600: #FB8C00;
+    --color-secondary-500: #FF9800;
+    --color-secondary-400: #FFA726;
+    --color-secondary-300: #FFB74D;
+    --color-secondary-200: #FFCC80;
+    --color-secondary-100: #FFE0B2;
+    --color-secondary-50: #FFF5E5;
+
+
+    --color-tertiary-950: #330000;
+    --color-tertiary-900: #4D0000;
+    --color-tertiary-800: #800000;
+    --color-tertiary-700: #B30000;
+    --color-tertiary-600: #E60000;
+    --color-tertiary-500: #FF0000;
+    --color-tertiary-400: #FF2E2E;
+    --color-tertiary-300: #FF5C5C;
+    --color-tertiary-200: #FF8A8A;
+    --color-tertiary-100: #FFB8B8;
+    --color-tertiary-50: #FFE5E5;
+
+    /* Escalas de estado propias: antes semantic.css usaba --color-green-* de Tailwind,
+       que v4 solo genera si alguna clase green-* lo usa (se rompía al quitarlas). */
+    --color-success-100: #DCFCE7;
+    --color-success-400: #4ADE80;
+    --color-success-700: #15803D;
+    --color-success-900: #14532D;
+
+    --color-warning-100: #FEF3C7;
+    --color-warning-900: #78350F;
+
+    --color-info-100: #DBEAFE;
+    --color-info-400: #60A5FA;
+    --color-info-700: #1D4ED8;
+    --color-info-900: #1E3A8A;
+
+    --color-white: #ffffff;
+    --color-black: #000000;
+    --color-gray-950: #181818;
+    --color-gray-900: #242424;
+    --color-gray-800: #3D3D3D;
+    --color-gray-700: #565656;
+    --color-gray-600: #6E6E6E;
+    --color-gray-500: #878787;
+    --color-gray-400: #9F9F9F;
+    --color-gray-300: #B8B8B8;
+    --color-gray-200: #D1D1D1;
+    --color-gray-100: #E9E9E9;
+    --color-gray-50: #F6F6F6;
+
+    --main-font: Helvetica, Arial, sans-serif;
+    --secondary-font: Calibri, Helvetica, Arial;
+    
+    --font-weight-bold: 800;
+    --font-weight-regular: 400;
+    --font-weight-light: 200;
+
+    --fs-xxxxl: 5rem;
+    --fs-xxxl: 4rem;
+    --fs-xxl: 3rem;
+    --fs-xl: 2.5rem;
+    --fs-lg: 2rem;
+    --fs-md: 1.5rem;
+    --fs-sm: 1.25rem;
+    --fs-xs: 1rem;
+    --fs-xxs: 0.875rem;
+    --fs-xxxs: 0.75rem;
+    --fs-xxxxs: 0.5rem;
+}
+
+/* ===================================================================
+   MATERIAL DESIGN 3 — métricas (1dp ≈ 1px en web)
+   Solo métricas: los colores siguen viniendo de la paleta de arriba
+   y de semantic.css. Se exponen a Tailwind en global.css (@theme).
+   =================================================================== */
+:root {
+    /* Espaciado – retícula 8dp, medios pasos 4dp */
+    --md-space-0: 0;
+    --md-space-1: 4px;
+    --md-space-2: 8px;
+    --md-space-3: 12px;
+    --md-space-4: 16px;
+    --md-space-5: 24px;
+    --md-space-6: 32px;
+    --md-space-7: 48px;
+    --md-space-8: 64px;
+
+    /* Márgenes de layout por ventana */
+    --md-margin-compact: 16px;   /* < 600px */
+    --md-margin-medium: 24px;    /* 600–839px */
+    --md-margin-expanded: 24px;  /* >= 840px */
+    --md-gutter: 16px;
+
+    /* Áreas táctiles */
+    --md-touch-target: 48px;
+
+    /* Formas */
+    --md-shape-none: 0;
+    --md-shape-xs: 4px;      /* text fields, menús */
+    --md-shape-sm: 8px;      /* chips, snackbars */
+    --md-shape-md: 12px;     /* cards */
+    --md-shape-lg: 16px;     /* FAB, sheets */
+    --md-shape-xl: 28px;     /* diálogos */
+    --md-shape-full: 9999px; /* botones, switches, search bar */
+
+    /* Elevación (niveles 0–5) */
+    --md-elevation-0: none;
+    --md-elevation-1: 0 1px 2px rgb(0 0 0 / .3), 0 1px 3px 1px rgb(0 0 0 / .15);
+    --md-elevation-2: 0 1px 2px rgb(0 0 0 / .3), 0 2px 6px 2px rgb(0 0 0 / .15);
+    --md-elevation-3: 0 4px 8px 3px rgb(0 0 0 / .15), 0 1px 3px rgb(0 0 0 / .3);
+    --md-elevation-4: 0 6px 10px 4px rgb(0 0 0 / .15), 0 2px 3px rgb(0 0 0 / .3);
+    --md-elevation-5: 0 8px 12px 6px rgb(0 0 0 / .15), 0 4px 4px rgb(0 0 0 / .3);
+
+    /* Tipografía (escala M3). Se conserva la fuente de marca (Helvetica/Arial):
+       en Windows Arial solo tiene 400/700, así que 500 se degrada. */
+    --md-font: var(--main-font);
+    --md-display-l: 400 57px/64px var(--md-font);
+    --md-headline-l: 400 32px/40px var(--md-font);
+    --md-headline-m: 400 28px/36px var(--md-font);
+    --md-title-l: 400 22px/28px var(--md-font);
+    --md-title-m: 500 16px/24px var(--md-font);
+    --md-body-l: 400 16px/24px var(--md-font);
+    --md-body-m: 400 14px/20px var(--md-font);
+    --md-body-s: 400 12px/16px var(--md-font);
+    --md-label-l: 500 14px/20px var(--md-font);
+    --md-label-m: 500 12px/16px var(--md-font);
+
+    /* Estados (opacidad de capa) */
+    --md-state-hover: .08;
+    --md-state-focus: .10;
+    --md-state-pressed: .10;
+    --md-state-dragged: .16;
+    --md-disabled-content: .38;
+    --md-disabled-container: .12;
+}

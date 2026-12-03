@@ -1,0 +1,30 @@
+[
+  {
+    "value": "Entradas",
+    "label": "Entradas"
+  },
+  {
+    "value": "Platos fuertes",
+    "label": "Plato Fuerte"
+  },
+  {
+    "value": "Bebidas",
+    "label": "Bebidas"
+  },
+  {
+    "value": "Postres",
+    "label": "Postres"
+  },
+  {
+    "value": "Comida rápida",
+    "label": "Comida rápida"
+  },
+  {
+    "value": "Saludable",
+    "label": "Saludable"
+  },
+  {
+    "value": "Acompañamientos",
+    "label": "Acompañamientos"
+  }
+]
