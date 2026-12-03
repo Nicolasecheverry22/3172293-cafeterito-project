@@ -4,8 +4,13 @@ import app from "./app.js";
 
 // Variables obligatorias. DB_PASSWORD puede estar vacía (autenticación local "trust"),
 // pero debe estar definida.
-const REQUIRED_NON_EMPTY = ["JWT_SECRET", "DB_HOST", "DB_PORT", "DB_USER", "DB_NAME"];
-const REQUIRED_DEFINED = ["DB_PASSWORD"];
+// Con DATABASE_URL (Neon/Render) las variables DB_* dejan de ser obligatorias.
+const usesDatabaseUrl = Boolean(process.env.DATABASE_URL);
+const REQUIRED_NON_EMPTY = [
+  "JWT_SECRET",
+  ...(usesDatabaseUrl ? [] : ["DB_HOST", "DB_PORT", "DB_USER", "DB_NAME"]),
+];
+const REQUIRED_DEFINED = usesDatabaseUrl ? [] : ["DB_PASSWORD"];
 
 const missing = [
   ...REQUIRED_NON_EMPTY.filter((key) => !process.env[key]),
