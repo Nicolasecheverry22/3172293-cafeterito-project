@@ -15,6 +15,7 @@ import orderRoutes from "./features/orders/order.routes.js";
 import settingsRoutes from "./features/settings/settings.routes.js";
 import invoiceRoutes from "./features/invoices/invoice.routes.js";
 import dashboardRoutes from "./features/dashboard/dashboard.routes.js";
+import healthRoutes from "./features/health/health.routes.js";
 import { productController } from "./features/products/product.controller.js";
 
 import { authenticateToken } from "./middlewares/auth.middleware.js";
@@ -22,6 +23,10 @@ import { loadPermissions } from "./middlewares/permission.middleware.js";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
+
+// Render (y Cloudflare) ponen un proxy delante: confiar en el primer salto para que
+// req.ip y express-rate-limit usen la IP real del cliente (X-Forwarded-For).
+app.set("trust proxy", 1);
 
 // No anunciar la tecnología del servidor
 app.disable("x-powered-by");
@@ -42,6 +47,7 @@ app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "3mb" }));
 
 // ── Rutas públicas ──────────────────────────────────────────────
+app.use("/api/health", healthRoutes);
 app.use("/api/auth", authRoutes);
 // Productos más vendidos: los muestra el Home antes de iniciar sesión
 app.get("/api/products/top-selling", productController.getTopSelling);
