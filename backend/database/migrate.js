@@ -10,17 +10,24 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const migrationsDir = path.join(__dirname, 'migrations');
 
-const pool = new Pool(
-  process.env.DATABASE_URL
-    ? { connectionString: process.env.DATABASE_URL }
+// Same strategy as src/config/db.js: DATABASE_URL (SSL) or DB_* (SSL only if DB_SSL === "true")
+const pool = new Pool({
+  ...(process.env.DATABASE_URL
+    ? {
+        connectionString: process.env.DATABASE_URL,
+        ssl: { rejectUnauthorized: false },
+      }
     : {
         host: process.env.DB_HOST || 'localhost',
         port: Number(process.env.DB_PORT) || 5432,
         database: process.env.DB_NAME,
         user: process.env.DB_USER,
         password: process.env.DB_PASSWORD,
-      }
-);
+        ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false,
+      }),
+  max: 10,
+  idleTimeoutMillis: 30000,
+});
 
 async function ensureMigrationsTable(client) {
   await client.query(`
